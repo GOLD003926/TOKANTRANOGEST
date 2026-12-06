@@ -6,6 +6,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
 use App\Controllers\MembreController;
+use App\Controllers\TransactionController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
@@ -207,6 +208,52 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal"]),
                 new PermissionMiddleware("enveloppes", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /transactions", [TransactionController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado"]),
+                new PermissionMiddleware("transactions", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /transactions/create", [TransactionController::class, "create"]);
+                Flight::route("POST /transactions", [TransactionController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado"]),
+                new PermissionMiddleware("transactions", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /transactions/@id/edit", [TransactionController::class, "edit"]);
+                Flight::route("POST /transactions/@id", [TransactionController::class, "update"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("transactions", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /transactions/@id/supprimer", [TransactionController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("transactions", "supprimer"),
             ],
         );
     },

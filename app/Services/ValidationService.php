@@ -8,7 +8,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
  * Validation côté serveur.
- * Règles : required, email, date, min:n, max:n, min_value:n, numeric, same:champ, integer,
+ * Règles : required, email, date, min:n, max:n, min_value:n, numeric, positive, same:champ, integer,
  * between:a,b, in:a,b,c, unique:table,colonne[,id], unique_scope:table,colonne,scope[,id]
  * Retourne un tableau [champ => message], vide si tout est valide.
  */
@@ -57,6 +57,7 @@ final class ValidationService
             "max" => mb_strlen($value) > (int) $arg ? "Maximum $arg caractères." : null,
             "numeric" => !is_numeric($value) || !is_finite((float) $value) ? "Un nombre valide est attendu." : null,
             "min_value" => self::minValue($value, (string) $arg),
+            "positive" => self::positive($value),
             "same" => $value !== (string) ($data[$arg] ?? "") ? "Les deux valeurs ne correspondent pas." : null,
             "integer" => filter_var($value, FILTER_VALIDATE_INT) === false ? "Un nombre entier est attendu." : null,
             "between" => self::between($value, (string) $arg),
@@ -76,6 +77,13 @@ final class ValidationService
         return (float) $value < (float) $minimum
             ? "La valeur doit être supérieure ou égale à $minimum."
             : null;
+    }
+
+    private static function positive(string $value): ?string
+    {
+        return is_numeric($value) && is_finite((float) $value) && (float) $value > 0
+            ? null
+            : "La valeur doit être strictement positive.";
     }
 
     private static function between(string $value, string $arg): ?string
