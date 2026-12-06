@@ -15,6 +15,8 @@ $config = require BASE_PATH . "/app/Config/app.php";
 $dbConfig = require BASE_PATH . "/app/Config/database.php";
 
 Flight::set("config", $config);
+Flight::set("flight.debug", (bool) $config["debug"]);
+Flight::set("flight.handle_errors", true);
 
 date_default_timezone_set($config["timezone"]);
 error_reporting(E_ALL);
@@ -61,6 +63,8 @@ if (PHP_SAPI !== "cli") {
 // Flight
 // ------------------------------------------------------------
 Flight::set("flight.views.path", BASE_PATH . "/app/Views");
+Flight::map("notFound", [\App\Controllers\ErrorController::class, "notFound"]);
+Flight::map("error", [\App\Controllers\ErrorController::class, "handle"]);
 
 // ------------------------------------------------------------
 // Routes
