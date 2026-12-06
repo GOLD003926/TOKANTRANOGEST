@@ -30,24 +30,24 @@ final class DemandeArgentController
         $filtres = ["statut" => "", "membre_id" => ""];
         $erreursFiltres = [];
 
-        if ($isParent) {
-            $statut = $_GET["statut"] ?? "";
-            if (!is_string($statut)) {
+        $statut = $_GET["statut"] ?? "";
+        if (!is_string($statut)) {
+            $erreursFiltres[] = "Le filtre de statut est invalide.";
+        } else {
+            $statut = trim($statut);
+            if ($statut !== ""
+                && ValidationService::validate(
+                    ["statut" => $statut],
+                    ["statut" => "in:en_attente,accepte,refuse"],
+                ) !== []
+            ) {
                 $erreursFiltres[] = "Le filtre de statut est invalide.";
             } else {
-                $statut = trim($statut);
-                if ($statut !== ""
-                    && ValidationService::validate(
-                        ["statut" => $statut],
-                        ["statut" => "in:en_attente,accepte,refuse"],
-                    ) !== []
-                ) {
-                    $erreursFiltres[] = "Le filtre de statut est invalide.";
-                } else {
-                    $filtres["statut"] = $statut;
-                }
+                $filtres["statut"] = $statut;
             }
+        }
 
+        if ($isParent) {
             $membreId = $_GET["membre_id"] ?? "";
             if (!is_string($membreId)) {
                 $erreursFiltres[] = "Le filtre de membre est invalide.";
@@ -83,17 +83,26 @@ final class DemandeArgentController
         if (!$isParent) {
             $query->where("membre_id", $this->membreId($foyerId));
         } else {
-            if ($filtres["statut"] !== "") {
-                $query->where("statut", $filtres["statut"]);
-            }
             if ($filtres["membre_id"] !== "") {
                 $query->where("membre_id", (int) $filtres["membre_id"]);
             }
         }
+        if ($filtres["statut"] !== "") {
+            $query->where("statut", $filtres["statut"]);
+        }
 
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+        $pageSize = 10;
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $pageSize));
+        $page = min($page, $lastPage);
+        $demandes = $query->orderByDesc("created_at")->orderByDesc("id")
+            ->offset(($page - 1) * $pageSize)->limit($pageSize)->get();
+
+        $filtresPagination = array_filter($filtres, static fn(string $v): bool => $v !== "");
         view("demandes/index", [
             "title" => "Demandes d'argent",
-            "demandes" => $query->orderByDesc("created_at")->orderByDesc("id")->get(),
+            "demandes" => $demandes,
             "isParent" => $isParent,
             "filtres" => $filtres,
             "erreursFiltres" => $erreursFiltres,
@@ -101,6 +110,7 @@ final class DemandeArgentController
             "membres" => $isParent
                 ? Membre::query()->with("user")->where("foyer_id", $foyerId)->orderBy("id")->get()
                 : [],
+            "pagination" => $this->pagination($page, $lastPage, "/demandes", $filtresPagination),
         ]);
     }
 
@@ -213,6 +223,18 @@ final class DemandeArgentController
         }
 
         return [$data, $erreurs];
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut = max(1, $page - 2);
+        $fin = min($lastPage, $page + 2);
+        $pages = range($debut, $fin);
+        $urls = [];
+        foreach ($pages as $n) { $query = $filtres; $query["page"] = (string)$n; $urls[$n] = $route . "?" . http_build_query($query); }
+        $base = function (int $p) use ($route, $filtres): string { $query=$filtres; $query["page"]=(string)$p; return $route."?".http_build_query($query); };
+        return ["currentPage"=>$page,"lastPage"=>$lastPage,"pages"=>$pages,"previousUrl"=>$page>1?$base($page-1):null,"nextUrl"=>$page<$lastPage?$base($page+1):null,"pageUrls"=>$urls];
     }
 
     private function verifierRoleLecture(): void

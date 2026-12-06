@@ -19,17 +19,23 @@ final class CourseController
         $this->verifierRole();
         $foyerId = $this->foyerId();
         [$semaineDebut, $erreurSemaine] = $this->semaineDepuis($_GET);
-        $courses = ListeCourse::query()
+        $query = ListeCourse::query()
             ->where("foyer_id", $foyerId)
-            ->where("semaine_debut", $semaineDebut)
-            ->orderBy("achete")
-            ->orderBy("article")
-            ->orderBy("id")
-            ->get();
-        $totalEstime = $courses->sum(
+            ->where("semaine_debut", $semaineDebut);
+        $allCourses = (clone $query)->get();
+        $totalEstime = $allCourses->sum(
             static fn(ListeCourse $course): float => (float) $course->quantite * (float) $course->prix_estime,
         );
+
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+        $pageSize = 10;
+        $total = $allCourses->count();
+        $lastPage = max(1, (int) ceil($total / $pageSize));
+        $page = min($page, $lastPage);
+        $courses = $query->orderBy("achete")->orderBy("article")->orderBy("id")
+            ->offset(($page - 1) * $pageSize)->limit($pageSize)->get();
         $lundi = new DateTimeImmutable($semaineDebut);
+        $fp = ["semaine_debut" => $semaineDebut];
 
         view("courses/index", [
             "title" => "Liste de courses",
@@ -40,6 +46,7 @@ final class CourseController
             "semaineSuivante" => $lundi->modify("+7 days")->format("Y-m-d"),
             "totalEstime" => $totalEstime,
             "erreurSemaine" => $erreurSemaine,
+            "pagination" => $this->pagination($page, $lastPage, "/courses", $fp),
         ]);
     }
 
@@ -212,6 +219,15 @@ final class CourseController
             "prix_estime" => "required|numeric|min_value:0",
             "semaine_debut" => "required|date|monday",
         ]);
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut=max(1,$page-2); $fin=min($lastPage,$page+2); $pages=range($debut,$fin); $urls=[];
+        foreach($pages as $n){$q=$filtres;$q['page']=(string)$n;$urls[$n]=$route.'?'.http_build_query($q);}
+        $base=function(int $p) use($route,$filtres){$q=$filtres;$q['page']=(string)$p;return $route.'?'.http_build_query($q);};
+        return ['currentPage'=>$page,'lastPage'=>$lastPage,'pages'=>$pages,'previousUrl'=>$page>1?$base($page-1):null,'nextUrl'=>$page<$lastPage?$base($page+1):null,'pageUrls'=>$urls];
     }
 
     private function verifierRole(): void

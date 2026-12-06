@@ -88,9 +88,17 @@ final class GoutController
             $query->where("membre_id", $membreId);
         }
 
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+        $pageSize = 10;
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / $pageSize));
+        $page = min($page, $lastPage);
+        $gouts = $query->orderBy("aliment")->orderBy("id")->offset(($page-1)*$pageSize)->limit($pageSize)->get();
+        $fp = array_filter($filtres, static fn(string $v): bool => $v !== "");
+
         view("gouts/index", [
             "title" => "Goûts alimentaires",
-            "gouts" => $query->orderBy("aliment")->orderBy("id")->get(),
+            "gouts" => $gouts,
             "isParent" => $isParent,
             "membreId" => $membreId,
             "membres" => $isParent
@@ -99,6 +107,7 @@ final class GoutController
             "filtres" => $filtres,
             "erreursFiltres" => $erreursFiltres,
             "avis" => self::AVIS,
+            "pagination" => $this->pagination($page, $lastPage, "/gouts", $fp),
         ]);
     }
 
@@ -236,6 +245,15 @@ final class GoutController
             $exception->getMessage(),
             "UNIQUE constraint failed: gouts.membre_id, gouts.aliment",
         );
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut=max(1,$page-2); $fin=min($lastPage,$page+2); $pages=range($debut,$fin); $urls=[];
+        foreach($pages as $n){$q=$filtres;$q['page']=(string)$n;$urls[$n]=$route.'?'.http_build_query($q);}
+        $base=function(int $p) use($route,$filtres){$q=$filtres;$q['page']=(string)$p;return $route.'?'.http_build_query($q);};
+        return ['currentPage'=>$page,'lastPage'=>$lastPage,'pages'=>$pages,'previousUrl'=>$page>1?$base($page-1):null,'nextUrl'=>$page<$lastPage?$base($page+1):null,'pageUrls'=>$urls];
     }
 
     private function verifierRole(): void

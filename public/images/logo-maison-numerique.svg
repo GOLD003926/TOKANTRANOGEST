@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tokantranogest">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2FA77A"/>
+      <stop offset="100%" stop-color="#1B6B50"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="52" height="52" rx="16" fill="url(#g1)"/>
+  <!-- toit maison -->
+  <path d="M18 30.5 32 19l14 11.5" fill="none" stroke="#F4FBF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- corps maison -->
+  <path d="M22.5 29v14.5h19V29" fill="none" stroke="#F4FBF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- porte -->
+  <path d="M29.5 43.5V36.5h5v7" fill="none" stroke="#EAF7F1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- accents numeriques / circuit -->
+  <circle cx="32" cy="27.5" r="1.7" fill="#D7F2E7"/>
+  <path d="M32 29.2v2.6m-5.8 3.2h2.4m7.2 0h2.4" fill="none" stroke="#D7F2E7" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="25.4" cy="35" r="1.2" fill="#D7F2E7"/>
+  <circle cx="38.6" cy="35" r="1.2" fill="#D7F2E7"/>
+  <path d="M43.5 22.5h2.5v2.5M18 22.5h2.5v2.5" fill="none" stroke="rgba(234,247,241,0.55)" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

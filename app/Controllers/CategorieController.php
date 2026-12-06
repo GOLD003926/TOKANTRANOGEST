@@ -12,9 +12,12 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final class CategorieController
 {
+    private const PAGE_SIZE = 10;
+
     public function index(): void
     {
         $type = $_GET["type"] ?? "";
+        $recherche = trim((string) ($_GET["recherche"] ?? ""));
         $erreurFiltre = null;
         if (!is_string($type)) {
             $type = "";
@@ -26,7 +29,8 @@ final class CategorieController
             )["type"] ?? null;
         }
 
-        $categories = Categorie::query()
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+        $query = Categorie::query()
             ->where(static function ($query): void {
                 $query->whereNull("foyer_id")
                     ->orWhere("foyer_id", self::foyerId());
@@ -34,16 +38,25 @@ final class CategorieController
             ->when($erreurFiltre === null && $type !== "", static function ($query) use ($type): void {
                 $query->where("type", $type);
             })
-            ->orderBy("type")
-            ->orderBy("nom")
-            ->get();
+            ->when($recherche !== "", static function ($query) use ($recherche): void {
+                $query->where("nom", "like", "%" . $recherche . "%");
+            });
 
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $lastPage);
+        $categories = $query->orderBy("type")->orderBy("nom")
+            ->offset(($page - 1) * self::PAGE_SIZE)->limit(self::PAGE_SIZE)->get();
+
+        $filtres = ["type" => $erreurFiltre === null ? $type : "", "recherche" => $recherche];
         view("categories/index", [
             "title" => "Catégories",
             "categories" => $categories,
             "type" => $erreurFiltre === null ? $type : "",
+            "recherche" => $recherche,
             "erreurFiltre" => $erreurFiltre,
             "types" => ["entree" => "Entrée", "sortie" => "Sortie"],
+            "pagination" => $this->pagination($page, $lastPage, "/categories", array_filter($filtres, static fn(string $v): bool => $v !== "")),
         ]);
     }
 
@@ -126,6 +139,26 @@ final class CategorieController
         return Categorie::query()
             ->where("foyer_id", self::foyerId())
             ->findOrFail((int) $id);
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut = max(1, $page - 2);
+        $fin = min($lastPage, $page + 2);
+        $pages = range($debut, $fin);
+        $urls = [];
+        foreach ($pages as $n) {
+            $query = $filtres;
+            $query["page"] = (string) $n;
+            $urls[$n] = $route . "?" . http_build_query($query);
+        }
+        $base = function (int $p) use ($route, $filtres): string {
+            $query = $filtres;
+            $query["page"] = (string) $p;
+            return $route . "?" . http_build_query($query);
+        };
+        return ["currentPage"=>$page,"lastPage"=>$lastPage,"pages"=>$pages,"previousUrl"=>$page>1?$base($page-1):null,"nextUrl"=>$page<$lastPage?$base($page+1):null,"pageUrls"=>$urls];
     }
 
     private static function foyerId(): int
