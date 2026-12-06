@@ -3,6 +3,12 @@
 <?php if (can("transactions", "creer")): ?>
     <p><a class="btn" href="/transactions/create">Ajouter une transaction</a></p>
 <?php endif; ?>
+<?php if (can("import_export", "exporter")): ?>
+    <p><a class="btn btn-light" href="<?= h($urlExport) ?>">Exporter les résultats en CSV</a></p>
+<?php endif; ?>
+<?php if (can("import_export", "importer")): ?>
+    <p><a class="btn btn-light" href="/transactions/import">Importer un fichier CSV</a></p>
+<?php endif; ?>
 
 <p>
     <?php if ($vue === "semaine"): ?>

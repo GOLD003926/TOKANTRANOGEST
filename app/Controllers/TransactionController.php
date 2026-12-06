@@ -46,6 +46,7 @@ final class TransactionController
             ],
             "urlListe" => $this->urlVue($filtres, "liste"),
             "urlSemaine" => $this->urlVue($filtres, "semaine"),
+            "urlExport" => $this->urlExport($filtres),
         ];
 
         if ($vue === "semaine") {
@@ -566,6 +567,13 @@ final class TransactionController
         }
 
         return "/transactions" . ($query === [] ? "" : "?" . http_build_query($query));
+    }
+
+    private function urlExport(array $filtres): string
+    {
+        $query = array_filter($filtres, static fn(string $value): bool => $value !== "");
+
+        return "/transactions/export" . ($query === [] ? "" : "?" . http_build_query($query));
     }
 
     private function pagination(int $page, int $lastPage, array $query): array
