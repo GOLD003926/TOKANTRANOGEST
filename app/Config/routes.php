@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\CategorieController;
 use App\Controllers\DashboardController;
 use App\Controllers\FoyerController;
 use App\Controllers\MembreController;
@@ -113,6 +114,52 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal"]),
                 new PermissionMiddleware("membres", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /categories", [CategorieController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("categories", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /categories/create", [CategorieController::class, "create"]);
+                Flight::route("POST /categories", [CategorieController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("categories", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /categories/@id/edit", [CategorieController::class, "edit"]);
+                Flight::route("POST /categories/@id", [CategorieController::class, "update"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("categories", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /categories/@id/supprimer", [CategorieController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("categories", "supprimer"),
             ],
         );
     },
