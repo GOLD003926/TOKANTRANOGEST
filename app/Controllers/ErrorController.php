@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Exceptions\ForbiddenException;
 use Flight;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use RuntimeException;
 use Throwable;
 
@@ -18,6 +19,11 @@ final class ErrorController
 
     public static function handle(Throwable $exception): void
     {
+        if ($exception instanceof ModelNotFoundException) {
+            self::notFound();
+            return;
+        }
+
         if ($exception instanceof ForbiddenException) {
             self::render(403, "errors/403", ["title" => "Accès refusé"]);
             return;

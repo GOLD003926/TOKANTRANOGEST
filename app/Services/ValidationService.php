@@ -8,7 +8,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
  * Validation côté serveur.
- * Règles : required, email, min:n, max:n, same:champ, integer, between:a,b, in:a,b,c, unique:table,colonne
+ * Règles : required, email, date, min:n, max:n, same:champ, integer, between:a,b, in:a,b,c, unique:table,colonne[,id]
  * Retourne un tableau [champ => message], vide si tout est valide.
  */
 final class ValidationService
@@ -51,6 +51,7 @@ final class ValidationService
         return match ($rule) {
             "required" => $value === "" ? "Ce champ est obligatoire." : null,
             "email" => filter_var($value, FILTER_VALIDATE_EMAIL) === false ? "Adresse email invalide." : null,
+            "date" => self::date($value),
             "min" => mb_strlen($value) < (int) $arg ? "Minimum $arg caractères." : null,
             "max" => mb_strlen($value) > (int) $arg ? "Maximum $arg caractères." : null,
             "same" => $value !== (string) ($data[$arg] ?? "") ? "Les deux valeurs ne correspondent pas." : null,
@@ -72,8 +73,20 @@ final class ValidationService
 
     private static function unique(string $value, string $arg): ?string
     {
-        [$table, $column] = explode(",", $arg);
+        [$table, $column, $ignoreId] = array_pad(explode(",", $arg, 3), 3, null);
+        $query = Capsule::table($table)->where($column, $value);
 
-        return Capsule::table($table)->where($column, $value)->exists() ? "Cette valeur est déjà utilisée." : null;
+        if ($ignoreId !== null) {
+            $query->where("id", "<>", (int) $ignoreId);
+        }
+
+        return $query->exists() ? "Cette valeur est déjà utilisée." : null;
+    }
+
+    private static function date(string $value): ?string
+    {
+        $date = \DateTimeImmutable::createFromFormat("!Y-m-d", $value);
+
+        return $date === false || $date->format("Y-m-d") !== $value ? "Date invalide." : null;
     }
 }
