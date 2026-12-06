@@ -3,6 +3,7 @@
 use App\Services\AuthService;
 use App\Services\CsrfService;
 use App\Services\FlashService;
+use App\Services\PermissionService;
 
 /** Échappe une valeur pour l'affichage HTML. */
 function h(mixed $value): string
@@ -36,6 +37,12 @@ function view(string $template, array $data = [], string $layout = "main"): void
 function current_user(): ?array
 {
     return AuthService::user();
+}
+
+/** Vérifie une permission pour l'utilisateur connecté. */
+function can(string $ressource, string $action): bool
+{
+    return PermissionService::can($ressource, $action);
 }
 
 /** Ancienne valeur d'un champ après une erreur de validation. */
