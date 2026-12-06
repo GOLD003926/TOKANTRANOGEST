@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Exceptions\ForbiddenException;
+use App\Models\Foyer;
+use App\Models\Membre;
+use App\Services\AuthService;
+use App\Services\FlashService;
+use App\Services\MembreService;
+use App\Services\ValidationService;
+use DomainException;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
+final class MembreController
+{
+    public function index(): void
+    {
+        $foyer = $this->foyerCourant();
+        $membres = Membre::query()
+            ->with(["user.role"])
+            ->where("foyer_id", $foyer->id)
+            ->orderBy("id")
+            ->get();
+
+        view("membres/index", [
+            "title" => "Membres du foyer",
+            "membres" => $membres,
+            "roleLabels" => MembreService::libellesRoles(),
+            "userId" => AuthService::id(),
+            "peutAjouter" => MembreService::rolesDisponibles($foyer) !== [],
+        ]);
+    }
+
+
+    public function create(): void
+    {
+        $foyer = $this->foyerCourant();
+        $roles = MembreService::rolesDisponibles($foyer);
+        if ($roles === []) {
+            FlashService::add("info", "La capacité du foyer est déjà atteinte.");
+            redirect_to("/membres");
+        }
+
+        view("membres/form", [
+            "title" => "Ajouter un membre",
+            "membre" => null,
+            "roles" => $roles,
+            "roleLabels" => MembreService::libellesRoles(),
+            "action" => "/membres",
+            "edition" => false,
+        ]);
+    }
+
+    public function store(): void
+    {
+        $this->creerMembre("/membres/create", false);
+    }
+
+    public function storeSetup(): void
+    {
+        $this->creerMembre("/foyer/setup", true);
+    }
+
+    public function edit(string $id): void
+    {
+        $membre = $this->membreDuFoyer($id);
+        $this->verifierMembreModifiable($membre);
+
+        view("membres/form", [
+            "title" => "Modifier un membre",
+            "membre" => $membre,
+            "roles" => [],
+            "roleLabels" => MembreService::libellesRoles(),
+            "action" => "/membres/{$membre->id}",
+            "edition" => true,
+        ]);
+    }
+
+    public function update(string $id): void
+    {
+        $membre = $this->membreDuFoyer($id);
+        $this->verifierMembreModifiable($membre);
+        $data = $this->input(["nom", "email", "date_naissance", "password", "password_confirmation"]);
+        $data["email"] = mb_strtolower(trim($data["email"]));
+
+        $rules = [
+            "nom" => "required|max:100",
+            "email" => "required|email|max:150|unique:users,email," . $membre->user_id,
+            "date_naissance" => "date",
+        ];
+        if ($data["password"] !== "") {
+            $rules["password"] = "min:8";
+            $rules["password_confirmation"] = "required|same:password";
+        }
+
+        $errors = ValidationService::validate($data, $rules);
+        if ($errors !== []) {
+            FlashService::withInput($data, $errors);
+            redirect_to("/membres/{$membre->id}/edit");
+        }
+
+        Capsule::connection()->transaction(function () use ($membre, $data): void {
+            $membre->user->nom = trim($data["nom"]);
+            $membre->user->email = $data["email"];
+            if ($data["password"] !== "") {
+                $membre->user->password = password_hash($data["password"], PASSWORD_DEFAULT);
+            }
+            $membre->user->save();
+
+            $membre->date_naissance = $data["date_naissance"] === "" ? null : $data["date_naissance"];
+            $membre->save();
+        });
+
+        FlashService::add("success", "Les informations du membre ont été mises à jour.");
+        redirect_to("/membres");
+    }
+
+    public function deactivate(string $id): void
+    {
+        $membre = $this->membreDuFoyer($id);
+        $this->verifierMembreModifiable($membre);
+
+        if (!$membre->user->actif) {
+            FlashService::add("info", "Ce compte est déjà désactivé.");
+            redirect_to("/membres");
+        }
+
+        $membre->user->actif = false;
+        $membre->user->save();
+
+        FlashService::add("success", "Le compte du membre a été désactivé.");
+        redirect_to("/membres");
+    }
+
+    public function destroy(string $id): void
+    {
+        $membre = $this->membreDuFoyer($id);
+        $this->verifierMembreModifiable($membre);
+        $desactive = MembreService::supprimerOuDesactiver($membre);
+
+        FlashService::add(
+            "success",
+            $desactive
+                ? "Le membre a un historique : son compte a été désactivé pour préserver ces données."
+                : "Le membre a été supprimé.",
+        );
+        redirect_to("/membres");
+    }
+
+    private function creerMembre(string $urlErreur, bool $configuration): void
+    {
+        $foyer = $this->foyerCourant();
+        $data = $this->input(["nom", "email", "password", "password_confirmation", "role", "date_naissance"]);
+        $data["email"] = mb_strtolower(trim($data["email"]));
+
+        $errors = ValidationService::validate($data, [
+            "nom" => "required|max:100",
+            "email" => "required|email|max:150|unique:users,email",
+            "password" => "required|min:8",
+            "password_confirmation" => "required|same:password",
+            "role" => "required|in:coparent,ado,enfant",
+            "date_naissance" => "date",
+        ]);
+
+        if ($configuration && $errors === []) {
+            $composition = MembreService::composition($foyer);
+            $rolesSetup = $composition["adultes_restants"] > 0 ? ["coparent"] : ["ado", "enfant"];
+            if (!in_array($data["role"], $rolesSetup, true)) {
+                $errors["role"] = "Choisissez le type de membre correspondant aux places restantes.";
+            }
+        }
+
+        if ($errors !== []) {
+            FlashService::withInput($data, $errors);
+            redirect_to($urlErreur);
+        }
+
+        try {
+            MembreService::creer($foyer, $data, $data["role"]);
+        } catch (DomainException $exception) {
+            FlashService::withInput($data, ["role" => $exception->getMessage()]);
+            redirect_to($urlErreur);
+        }
+
+        FlashService::add("success", "Le compte du membre a été créé.");
+        if ($configuration) {
+            $foyer = Foyer::query()->findOrFail($foyer->id);
+            redirect_to(MembreService::estComplet($foyer) ? "/dashboard" : "/foyer/setup");
+        }
+
+        redirect_to("/membres");
+    }
+
+    private function foyerCourant(): Foyer
+    {
+        return Foyer::query()->findOrFail($this->foyerId());
+    }
+
+    private function foyerId(): int
+    {
+        $foyerId = AuthService::user()["foyer_id"] ?? null;
+        if (!is_numeric($foyerId) || (int) $foyerId < 1) {
+            throw new ModelNotFoundException();
+        }
+
+        return (int) $foyerId;
+    }
+
+    private function membreDuFoyer(string $id): Membre
+    {
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id < 1) {
+            throw new ModelNotFoundException();
+        }
+
+        return Membre::query()
+            ->with(["user.role"])
+            ->where("foyer_id", $this->foyerId())
+            ->findOrFail((int) $id);
+    }
+
+    private function verifierMembreModifiable(Membre $membre): void
+    {
+        if ((int) $membre->user_id === AuthService::id()) {
+            throw new ForbiddenException();
+        }
+    }
+
+    /** @param array<int, string> $fields
+     *  @return array<string, string>
+     */
+    private function input(array $fields): array
+    {
+        $data = [];
+        foreach ($fields as $field) {
+            $value = $_POST[$field] ?? "";
+            $data[$field] = !is_string($value)
+                ? ""
+                : (str_starts_with($field, "password") ? $value : trim($value));
+        }
+
+        return $data;
+    }
+}

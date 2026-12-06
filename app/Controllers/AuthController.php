@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Models\Foyer;
 use App\Services\AuthService;
 use App\Services\FlashService;
+use App\Services\MembreService;
 use App\Services\ValidationService;
 
 class AuthController
@@ -79,6 +81,13 @@ class AuthController
 
         AuthService::login($user);
         FlashService::add("success", "Compte créé. Bienvenue sur Tokantranogest.");
+
+        $foyerId = (int) (AuthService::user()["foyer_id"] ?? 0);
+        $foyer = Foyer::findOrFail($foyerId);
+        if (!MembreService::estComplet($foyer)) {
+            redirect_to("/foyer/setup");
+        }
+
         redirect_to("/dashboard");
     }
 

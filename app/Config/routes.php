@@ -2,9 +2,13 @@
 
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
+use App\Controllers\FoyerController;
+use App\Controllers\MembreController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
+use App\Middleware\PermissionMiddleware;
+use App\Middleware\RoleMiddleware;
 use App\Services\AuthService;
 
 Flight::route("GET /", function () {
@@ -29,6 +33,88 @@ Flight::group(
     function () {
         Flight::route("POST /logout", [AuthController::class, "logout"]);
         Flight::route("GET /dashboard", [DashboardController::class, "index"]);
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /foyer", [FoyerController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("foyers", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /foyer/edit", [FoyerController::class, "edit"]);
+                Flight::route("POST /foyer", [FoyerController::class, "update"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("foyers", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /foyer/setup", [FoyerController::class, "setup"]);
+                Flight::route("POST /foyer/setup", [MembreController::class, "storeSetup"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("membres", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /membres", [MembreController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("membres", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /membres/create", [MembreController::class, "create"]);
+                Flight::route("POST /membres", [MembreController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("membres", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /membres/@id/edit", [MembreController::class, "edit"]);
+                Flight::route("POST /membres/@id", [MembreController::class, "update"]);
+                Flight::route("POST /membres/@id/desactiver", [MembreController::class, "deactivate"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("membres", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /membres/@id/supprimer", [MembreController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("membres", "supprimer"),
+            ],
+        );
     },
     [new AuthMiddleware(), new CsrfMiddleware()],
 );
