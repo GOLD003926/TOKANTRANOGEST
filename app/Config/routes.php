@@ -3,6 +3,7 @@
 use App\Controllers\AuthController;
 use App\Controllers\CategorieController;
 use App\Controllers\DashboardController;
+use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
 use App\Controllers\MembreController;
 use App\Middleware\AuthMiddleware;
@@ -160,6 +161,52 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal"]),
                 new PermissionMiddleware("categories", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /enveloppes", [EnveloppeController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("enveloppes", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /enveloppes/create", [EnveloppeController::class, "create"]);
+                Flight::route("POST /enveloppes", [EnveloppeController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("enveloppes", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /enveloppes/@id/edit", [EnveloppeController::class, "edit"]);
+                Flight::route("POST /enveloppes/@id", [EnveloppeController::class, "update"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("enveloppes", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /enveloppes/@id/supprimer", [EnveloppeController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal"]),
+                new PermissionMiddleware("enveloppes", "supprimer"),
             ],
         );
     },

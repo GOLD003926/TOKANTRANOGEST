@@ -8,7 +8,8 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
  * Validation côté serveur.
- * Règles : required, email, date, min:n, max:n, same:champ, integer, between:a,b, in:a,b,c, unique:table,colonne[,id]
+ * Règles : required, email, date, min:n, max:n, min_value:n, numeric, same:champ, integer,
+ * between:a,b, in:a,b,c, unique:table,colonne[,id], unique_scope:table,colonne,scope[,id]
  * Retourne un tableau [champ => message], vide si tout est valide.
  */
 final class ValidationService
@@ -54,13 +55,27 @@ final class ValidationService
             "date" => self::date($value),
             "min" => mb_strlen($value) < (int) $arg ? "Minimum $arg caractères." : null,
             "max" => mb_strlen($value) > (int) $arg ? "Maximum $arg caractères." : null,
+            "numeric" => !is_numeric($value) || !is_finite((float) $value) ? "Un nombre valide est attendu." : null,
+            "min_value" => self::minValue($value, (string) $arg),
             "same" => $value !== (string) ($data[$arg] ?? "") ? "Les deux valeurs ne correspondent pas." : null,
             "integer" => filter_var($value, FILTER_VALIDATE_INT) === false ? "Un nombre entier est attendu." : null,
             "between" => self::between($value, (string) $arg),
             "in" => !in_array($value, explode(",", (string) $arg), true) ? "Valeur non autorisée." : null,
             "unique" => self::unique($value, (string) $arg),
+            "unique_scope" => self::uniqueScope($value, (string) $arg, $data),
             default => throw new \InvalidArgumentException("Règle de validation inconnue : $rule"),
         };
+    }
+
+    private static function minValue(string $value, string $minimum): ?string
+    {
+        if (!is_numeric($value)) {
+            return "Un nombre valide est attendu.";
+        }
+
+        return (float) $value < (float) $minimum
+            ? "La valeur doit être supérieure ou égale à $minimum."
+            : null;
     }
 
     private static function between(string $value, string $arg): ?string
@@ -81,6 +96,21 @@ final class ValidationService
         }
 
         return $query->exists() ? "Cette valeur est déjà utilisée." : null;
+    }
+
+    private static function uniqueScope(string $value, string $arg, array $data): ?string
+    {
+        [$table, $column, $scopeColumn, $ignoreField] = array_pad(explode(",", $arg, 4), 4, null);
+        $query = Capsule::table($table)
+            ->where($column, $value)
+            ->where($scopeColumn, $data[$scopeColumn] ?? null);
+
+        $ignoreId = $ignoreField === null ? null : ($data[$ignoreField] ?? null);
+        if (is_numeric($ignoreId)) {
+            $query->where("id", "<>", (int) $ignoreId);
+        }
+
+        return $query->exists() ? "Cette valeur est déjà utilisée dans le foyer." : null;
     }
 
     private static function date(string $value): ?string
