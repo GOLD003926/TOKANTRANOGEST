@@ -6,3 +6,4 @@ storage/imports/*
 storage/exports/*
 !storage/imports/.gitkeep
 !storage/exports/.gitkeep
+AGENTS.md
