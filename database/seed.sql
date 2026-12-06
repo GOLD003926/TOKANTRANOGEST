@@ -66,6 +66,8 @@ WITH mr(role, menu) AS (VALUES
     ('parent_principal', 'Goûts'),
 
     ('coparent', 'Tableau de bord'),
+    ('coparent', 'Foyer'),
+    ('coparent', 'Membres'),
     ('coparent', 'Finances'),
     ('coparent', 'Enveloppes'),
     ('coparent', 'Transactions'),

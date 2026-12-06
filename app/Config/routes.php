@@ -415,7 +415,7 @@ Flight::group(
             "",
             function () {
                 Flight::route("GET /transactions/@id/edit", [TransactionController::class, "edit"]);
-                Flight::route("POST /transactions/@id", [TransactionController::class, "update"]);
+                Flight::route("POST /transactions/@id:[0-9]+", [TransactionController::class, "update"]);
             },
             [
                 new RoleMiddleware(["parent_principal", "coparent"]),
