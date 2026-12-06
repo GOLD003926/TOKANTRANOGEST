@@ -3,6 +3,7 @@
 use App\Controllers\AuthController;
 use App\Controllers\CategorieController;
 use App\Controllers\DashboardController;
+use App\Controllers\DemandeArgentController;
 use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
 use App\Controllers\ImportExportController;
@@ -220,6 +221,41 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal", "coparent", "ado"]),
                 new PermissionMiddleware("transactions", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /demandes", [DemandeArgentController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),
+                new PermissionMiddleware("demandes", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /demandes/create", [DemandeArgentController::class, "create"]);
+                Flight::route("POST /demandes", [DemandeArgentController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["ado", "enfant"]),
+                new PermissionMiddleware("demandes", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /demandes/@id/accepter", [DemandeArgentController::class, "accepter"]);
+                Flight::route("POST /demandes/@id/refuser", [DemandeArgentController::class, "refuser"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("demandes", "valider"),
             ],
         );
 
