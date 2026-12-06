@@ -199,6 +199,14 @@ select:focus {
     background: #fde8e6;
     color: #b42318;
 }
+.avis-allergie {
+    display: inline-block;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    background: #fde8e6;
+    color: #b42318;
+    font-weight: 600;
+}
 .alert-info {
     background: #e5f1fa;
     color: #165a87;
