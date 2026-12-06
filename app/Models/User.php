@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class User extends Model
+{
+    protected $fillable = ["nom", "email", "password", "role_id", "actif"];
+
+    protected $hidden = ["password"];
+
+    protected $casts = ["actif" => "boolean"];
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    public function membre(): HasOne
+    {
+        return $this->hasOne(Membre::class);
+    }
+}
