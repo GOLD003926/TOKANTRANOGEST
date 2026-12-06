@@ -1,80 +1,88 @@
-<h1><?= h($title) ?></h1>
-
-<form method="post" action="<?= h($action) ?>" novalidate>
-    <?= csrf_field() ?>
-
-    <?php if (!$edition): ?>
-        <div class="field">
-            <label for="role">Rôle</label>
-            <select id="role" name="role" required>
-                <?php foreach ($roles as $role): ?>
-                    <option value="<?= h($role) ?>" <?= old("role", $roles[0] ?? "") === $role ? "selected" : "" ?>>
-                        <?= h($roleLabels[$role]) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <?= error_tag("role") ?>
+<div class="modal-page">
+    <div class="modal-panel">
+        <div class="modal-header">
+            <div>
+                <p class="auth-kicker">Membre</p>
+                <h1><?= h($title) ?></h1>
+                <p class="muted">Renseignez les informations du membre du foyer.</p>
+            </div>
+            <a class="modal-close" href="/membres">Fermer</a>
         </div>
-    <?php else: ?>
-        <p>Rôle : <?= h($roleLabels[$membre->user->role->code] ?? $membre->user->role->libelle) ?></p>
-    <?php endif; ?>
+        <div class="modal-body">
+            <form method="post" action="<?= h($action) ?>" data-stepper novalidate>
+                <?= csrf_field() ?>
 
-    <div class="field">
-        <label for="nom">Nom</label>
-        <input
-            type="text"
-            id="nom"
-            name="nom"
-            value="<?= h(old("nom", $membre?->user->nom ?? "")) ?>"
-            maxlength="100"
-            required
-        >
-        <?= error_tag("nom") ?>
+                <div class="form-stepper" aria-label="Étapes">
+                    <button type="button" class="form-stepper-btn is-active" data-stepper-btn><span class="step-index">1</span><span>Identité</span></button>
+                    <button type="button" class="form-stepper-btn" data-stepper-btn><span class="step-index">2</span><span>Accès</span></button>
+                </div>
+
+                <div class="form-step is-active" data-step>
+                    <?php if (!$edition): ?>
+                        <div class="field">
+                            <label for="role">Rôle</label>
+                            <select id="role" name="role" required>
+                                <?php foreach ($roles as $role): ?>
+                                    <option value="<?= h($role) ?>" <?= old("role", $roles[0] ?? "") === $role ? "selected" : "" ?>><?= h($roleLabels[$role]) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?= error_tag("role") ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="alert alert-info" style="margin-bottom:1rem;">Rôle : <strong><?= h($roleLabels[$membre->user->role->code] ?? $membre->user->role->libelle) ?></strong></div>
+                    <?php endif; ?>
+
+                    <div class="row">
+                        <div class="field">
+                            <label for="nom">Nom</label>
+                            <input type="text" id="nom" name="nom" value="<?= h(old("nom", $membre?->user->nom ?? "")) ?>" maxlength="100" required>
+                            <?= error_tag("nom") ?>
+                        </div>
+                        <div class="field">
+                            <label for="date_naissance">Date de naissance (facultative)</label>
+                            <input type="date" id="date_naissance" name="date_naissance" value="<?= h(old("date_naissance", $membre?->date_naissance ?? "")) ?>">
+                            <?= error_tag("date_naissance") ?>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="email">Adresse email</label>
+                        <input type="email" id="email" name="email" value="<?= h(old("email", $membre?->user->email ?? "")) ?>" maxlength="150" required>
+                        <?= error_tag("email") ?>
+                    </div>
+
+                    <div class="step-nav">
+                        <span class="muted">Étape 1 sur 2</span>
+                        <div class="step-nav-right">
+                            <button type="button" class="btn" data-step-next>Continuer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-step" data-step>
+                    <div class="field">
+                        <label for="password"><?= $edition ? "Nouveau mot de passe (laisser vide pour le conserver)" : "Mot de passe (8 caractères minimum)" ?></label>
+                        <input type="password" id="password" name="password" autocomplete="new-password" <?= $edition ? "" : "required minlength=\"8\"" ?>>
+                        <?= error_tag("password") ?>
+                    </div>
+
+                    <div class="field">
+                        <label for="password_confirmation">Confirmation du mot de passe</label>
+                        <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" <?= $edition ? "" : "required" ?>>
+                        <?= error_tag("password_confirmation") ?>
+                    </div>
+
+                    <div class="step-nav">
+                        <div class="step-nav-left">
+                            <button type="button" class="btn btn-light" data-step-prev>Retour</button>
+                        </div>
+                        <div class="step-nav-right">
+                            <a class="btn btn-light" href="/membres">Annuler</a>
+                            <button type="submit" class="btn">Enregistrer</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <div class="field">
-        <label for="email">Adresse email</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            value="<?= h(old("email", $membre?->user->email ?? "")) ?>"
-            maxlength="150"
-            required
-        >
-        <?= error_tag("email") ?>
-    </div>
-
-    <div class="field">
-        <label for="date_naissance">Date de naissance (facultative)</label>
-        <input
-            type="date"
-            id="date_naissance"
-            name="date_naissance"
-            value="<?= h(old("date_naissance", $membre?->date_naissance ?? "")) ?>"
-        >
-        <?= error_tag("date_naissance") ?>
-    </div>
-
-    <div class="field">
-        <label for="password">
-            <?= $edition ? "Nouveau mot de passe (laisser vide pour le conserver)" : "Mot de passe (8 caractères minimum)" ?>
-        </label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            <?= $edition ? "" : "required minlength=\"8\"" ?>
-        >
-        <?= error_tag("password") ?>
-    </div>
-
-    <div class="field">
-        <label for="password_confirmation">Confirmation du mot de passe</label>
-        <input type="password" id="password_confirmation" name="password_confirmation" <?= $edition ? "" : "required" ?>>
-        <?= error_tag("password_confirmation") ?>
-    </div>
-
-    <button type="submit" class="btn">Enregistrer</button>
-    <a class="btn btn-light" href="/membres">Annuler</a>
-</form>
+</div>

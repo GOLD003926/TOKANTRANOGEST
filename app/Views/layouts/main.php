@@ -1,17 +1,58 @@
+<?php
+$user = current_user();
+$initials = "?";
+if (is_array($user) && isset($user["nom"])) {
+    $parts = preg_split('/\s+/u', trim((string) $user["nom"])) ?: [];
+    $first = $parts[0] ?? "";
+    $last = $parts[count($parts) - 1] ?? "";
+    $initials = strtoupper(substr($first, 0, 1) . (count($parts) > 1 ? substr($last, 0, 1) : ""));
+    if ($initials === "") {
+        $initials = "U";
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($title ?? "Tokantranogest") ?> - Tokantranogest</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-    <?php require BASE_PATH . "/app/Views/partials/navbar.php"; ?>
-    <main class="container">
-        <?php require BASE_PATH . "/app/Views/partials/flash.php"; ?>
-        <?= $content ?>
-    </main>
+<body class="app-body">
+    <div class="app-shell">
+        <a class="brand-home" href="/dashboard" aria-label="Accueil Tokantranogest">
+            <img src="/images/logo-maison-numerique.svg" alt="" class="brand-home-logo" width="38" height="38">
+            <span class="brand-home-name">Tokantranogest</span>
+        </a>
+
+        <?php if ($user !== null): ?>
+            <div class="user-chip" id="user-chip">
+                <button type="button" class="user-chip-toggle" id="user-chip-toggle" aria-expanded="false" aria-controls="user-chip-panel">
+                    <span class="user-avatar" aria-hidden="true"><?= h($initials) ?></span>
+                    <span class="user-chip-label"><?= h($user["nom"]) ?></span>
+                </button>
+                <div class="user-chip-panel" id="user-chip-panel">
+                    <p class="user-chip-name"><?= h($user["nom"]) ?></p>
+                    <p class="user-chip-role"><?= h($user["role_libelle"]) ?></p>
+                    <form method="post" action="/logout" class="logout-form">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn-light btn-sm btn-block">Se déconnecter</button>
+                    </form>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <main id="contenu" class="page-content">
+            <div class="content-container">
+                <?php require BASE_PATH . "/app/Views/partials/flash.php"; ?>
+                <?= $content ?>
+            </div>
+        </main>
+
+        <?php require BASE_PATH . "/app/Views/partials/navbar.php"; ?>
+    </div>
     <script src="/js/app.js"></script>
 </body>
 </html>

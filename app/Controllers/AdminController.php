@@ -26,7 +26,11 @@ final class AdminController
         $this->verifierAdmin();
         $erreurs = [];
         $page = $this->page($erreurs);
+        $recherche = trim((string) ($_GET["recherche"] ?? ""));
         $query = Foyer::query();
+        if ($recherche !== "") {
+            $query->where("nom", "like", "%" . $recherche . "%");
+        }
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($page, $lastPage);
@@ -38,11 +42,13 @@ final class AdminController
             ->limit(self::PAGE_SIZE)
             ->get();
 
+        $filtres = ["recherche" => $recherche];
         view("admin/foyers", [
             "title" => "Administration des foyers",
             "foyers" => $foyers,
             "erreurs" => $erreurs,
-            "pagination" => $this->pagination($page, $lastPage, "/admin/foyers", []),
+            "filtres" => $filtres,
+            "pagination" => $this->pagination($page, $lastPage, "/admin/foyers", array_filter($filtres, static fn(string $v): bool => $v !== "")),
         ]);
     }
 

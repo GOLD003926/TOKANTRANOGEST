@@ -17,21 +17,43 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 final class MembreController
 {
+    private const PAGE_SIZE = 10;
+
     public function index(): void
     {
         $foyer = $this->foyerCourant();
-        $membres = Membre::query()
+        $recherche = trim((string) ($_GET["recherche"] ?? ""));
+        $role = trim((string) ($_GET["role"] ?? ""));
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+
+        $query = Membre::query()
             ->with(["user.role"])
             ->where("foyer_id", $foyer->id)
-            ->orderBy("id")
-            ->get();
+            ->when($recherche !== "", static function ($query) use ($recherche): void {
+                $query->whereHas("user", static function ($q) use ($recherche): void {
+                    $q->where("nom", "like", "%" . $recherche . "%");
+                });
+            })
+            ->when($role !== "", static function ($query) use ($role): void {
+                $query->whereHas("user.role", static function ($q) use ($role): void {
+                    $q->where("code", $role);
+                });
+            });
 
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $lastPage);
+        $membres = $query->orderBy("id")->offset(($page - 1) * self::PAGE_SIZE)->limit(self::PAGE_SIZE)->get();
+
+        $filtres = ["recherche" => $recherche, "role" => $role];
         view("membres/index", [
             "title" => "Membres du foyer",
             "membres" => $membres,
             "roleLabels" => MembreService::libellesRoles(),
             "userId" => AuthService::id(),
             "peutAjouter" => MembreService::rolesDisponibles($foyer) !== [],
+            "filtres" => $filtres,
+            "pagination" => $this->pagination($page, $lastPage, "/membres", array_filter($filtres, static fn(string $v): bool => $v !== "")),
         ]);
     }
 
@@ -243,5 +265,17 @@ final class MembreController
         }
 
         return $data;
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut = max(1, $page - 2);
+        $fin = min($lastPage, $page + 2);
+        $pages = range($debut, $fin);
+        $urls = [];
+        foreach ($pages as $n) { $query = $filtres; $query["page"] = (string)$n; $urls[$n] = $route . "?" . http_build_query($query); }
+        $base = function (int $p) use ($route, $filtres): string { $query=$filtres; $query["page"]=(string)$p; return $route."?".http_build_query($query); };
+        return ["currentPage"=>$page,"lastPage"=>$lastPage,"pages"=>$pages,"previousUrl"=>$page>1?$base($page-1):null,"nextUrl"=>$page<$lastPage?$base($page+1):null,"pageUrls"=>$urls];
     }
 }

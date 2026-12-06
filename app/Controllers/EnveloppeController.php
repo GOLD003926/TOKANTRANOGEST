@@ -14,16 +14,33 @@ use Illuminate\Database\QueryException;
 
 final class EnveloppeController
 {
+    private const PAGE_SIZE = 10;
+
     public function index(): void
     {
-        $enveloppes = Capsule::table("v_solde_enveloppes")
-            ->where("foyer_id", self::foyerId())
-            ->orderBy("nom")
+        $foyerId = self::foyerId();
+        $recherche = trim((string) ($_GET["recherche"] ?? ""));
+        $page = max(1, (int) ($_GET["page"] ?? 1));
+
+        $query = Capsule::table("v_solde_enveloppes")->where("foyer_id", $foyerId);
+        if ($recherche !== "") {
+            $query->where("nom", "like", "%" . $recherche . "%");
+        }
+
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $lastPage);
+        $enveloppes = $query->orderBy("nom")
+            ->offset(($page - 1) * self::PAGE_SIZE)
+            ->limit(self::PAGE_SIZE)
             ->get();
 
+        $filtres = ["recherche" => $recherche];
         view("enveloppes/index", [
             "title" => "Enveloppes",
             "enveloppes" => $enveloppes,
+            "filtres" => $filtres,
+            "pagination" => $this->pagination($page, $lastPage, "/enveloppes", array_filter($filtres, static fn(string $v): bool => $v !== "")),
         ]);
     }
 
@@ -126,6 +143,33 @@ final class EnveloppeController
         return Enveloppe::query()
             ->where("foyer_id", self::foyerId())
             ->findOrFail((int) $id);
+    }
+
+    /** @param array<string,string> $filtres */
+    private function pagination(int $page, int $lastPage, string $route, array $filtres): array
+    {
+        $debut = max(1, $page - 2);
+        $fin = min($lastPage, $page + 2);
+        $pages = range($debut, $fin);
+        $urls = [];
+        foreach ($pages as $n) {
+            $query = $filtres;
+            $query["page"] = (string) $n;
+            $urls[$n] = $route . "?" . http_build_query($query);
+        }
+        $base = function (int $p) use ($route, $filtres): string {
+            $query = $filtres;
+            $query["page"] = (string) $p;
+            return $route . "?" . http_build_query($query);
+        };
+        return [
+            "currentPage" => $page,
+            "lastPage" => $lastPage,
+            "pages" => $pages,
+            "previousUrl" => $page > 1 ? $base($page - 1) : null,
+            "nextUrl" => $page < $lastPage ? $base($page + 1) : null,
+            "pageUrls" => $urls,
+        ];
     }
 
     private static function foyerId(): int
