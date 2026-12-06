@@ -1,0 +1,6 @@
+{
+    "require": {
+        "mikecao/flight": "^3.19",
+        "illuminate/database": "^13.45"
+    }
+}

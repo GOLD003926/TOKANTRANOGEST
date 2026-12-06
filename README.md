@@ -1,2 +1,182 @@
-# TOKANTRANOGEST
-Gestion de foyer
+# Tokantranogest
+
+Tokantranogest est une application web de gestion de foyer. Les parents suivent les revenus, les dépenses et les enveloppes budgétaires (santé, vacances, courses, etc.), tandis que les enfants et les ados disposent d'un espace adapté à leur âge : argent de poche, demandes d'argent et goûts alimentaires.
+
+Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit un menu différent, accède à des pages différentes et ne peut effectuer que certaines actions.
+
+---
+
+## Objectifs du projet
+
+- Proposer une application simple et fonctionnelle pour piloter le budget d'un foyer
+- Mettre en pratique l'authentification, les sessions et la gestion des autorisations
+- Gérer les rôles, les menus et les accès de façon dynamique, à partir de la base de données
+- Manipuler des listes avec filtres, import et export de données
+
+---
+
+## Stack technique
+
+| Élément                     | Technologie                        |
+| --------------------------- | ---------------------------------- |
+| Langage                     | PHP 8+                             |
+| Framework                   | FlightPHP                          |
+| Base de données             | SQLite3 (via PDO)                  |
+| Gestionnaire de dépendances | Composer                           |
+| Front                       | HTML / CSS / JavaScript (vues PHP) |
+| Versionnement               | Git / GitHub                       |
+
+---
+
+## Rôles
+
+| Rôle             | Description                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Admin plateforme | Gère les foyers et les comptes à l'échelle de la plateforme                                |
+| Parent principal | Crée et configure le foyer, gère les membres et tout l'argent                              |
+| Co-parent        | Gère les revenus, dépenses et enveloppes, sans pouvoir supprimer le foyer ni les membres   |
+| Ado              | Consulte son argent de poche, saisit ses dépenses personnelles, fait des demandes d'argent |
+| Enfant           | Accès simplifié : sa tirelire, ses goûts alimentaires, ses demandes                        |
+
+---
+
+## Fonctionnalités
+
+### Authentification et sessions
+
+- Connexion et déconnexion
+- Mots de passe hachés (`password_hash` / `password_verify`)
+- Gestion de session sécurisée : expiration et régénération de l'identifiant à la connexion
+- Redirection automatique vers la page de connexion si l'utilisateur n'est pas authentifié
+
+### Création du foyer
+
+- Configuration de la taille du foyer (nombre d'adultes et d'enfants) à l'inscription du parent principal
+- Création guidée des comptes des membres selon cette configuration
+- Choix de la devise et du nom du foyer
+
+### Gestion financière (parents)
+
+- Enregistrement des revenus, par semaine ou par mois
+- Enregistrement des dépenses, avec catégories
+- Enveloppes budgétaires (ex. maladie, vacances, courses) avec budget prévu et solde restant
+- Mouvements d'argent (entrées et sorties) rattachés à une enveloppe
+- Liste des dépenses par semaine
+- Liste de courses alimentaires et leur coût
+
+### Espace enfants et ados
+
+- Consultation du solde d'argent de poche et de l'historique
+- Demande d'argent avec motif, validée ou refusée par un parent (statuts : en attente, accepté, refusé)
+- Saisie des goûts alimentaires (aimé, pas aimé, allergies), consultables par les parents lors de la préparation des courses
+- Dépenses personnelles pour les ados, débitées de leur solde
+
+### Listes, filtres, import et export
+
+- Listes paginées pour les transactions, enveloppes, demandes et membres
+- Filtres : période, type (entrée ou sortie), enveloppe, catégorie, membre, statut
+- Export des listes au format CSV
+- Import de transactions depuis un fichier CSV, avec validation des lignes
+
+### Gestion des formulaires
+
+- Validation côté serveur de tous les champs
+- Affichage des erreurs et conservation des valeurs saisies
+- Protection CSRF sur les formulaires
+- Messages de confirmation (flash messages)
+
+### Gestion des rôles, des accès et des menus
+
+- Menu de navigation construit dynamiquement depuis la base de données, selon le rôle
+- Contrôle d'accès aux pages (routes protégées par rôle)
+- Contrôle d'accès aux actions (créer, modifier, supprimer, valider)
+- Page 403 en cas d'accès refusé
+
+---
+
+## Fonctionnement des autorisations
+
+L'accès est contrôlé à trois niveaux, tous pilotés par la base de données.
+
+### 1. Le menu en base de données
+
+Le menu n'est pas écrit en dur dans les vues. Il est stocké dans deux tables :
+
+- `menu` : contient chaque entrée de menu (libellé, URL, icône, ordre d'affichage, menu parent éventuel pour les sous-menus)
+- `menu_role` : table d'association qui indique quels rôles ont accès à quelle entrée de menu
+
+Lors de l'affichage d'une page, l'application procède ainsi :
+
+1. lecture du rôle de l'utilisateur connecté depuis la session
+2. récupération en base des entrées de menu associées à ce rôle, triées par ordre
+3. génération de la barre de navigation à partir de ce résultat
+
+Ajouter une page ou modifier les accès d'un rôle revient donc à modifier des données, sans toucher aux vues.
+
+### 2. Protection des pages (routes)
+
+Chaque route est protégée par un middleware qui vérifie :
+
+- que l'utilisateur est connecté
+- que son rôle figure parmi les rôles autorisés pour cette route
+
+Si l'utilisateur n'est pas connecté, il est redirigé vers la page de connexion. Si son rôle est insuffisant, il reçoit une erreur 403. Cela empêche d'accéder à une page en saisissant directement son URL, même si elle n'apparaît pas dans son menu.
+
+### 3. Protection des actions
+
+Au sein d'une même page, toutes les actions ne sont pas ouvertes à tous les rôles. Une table `permissions` associe chaque rôle aux actions autorisées sur une ressource (par exemple, le co-parent peut créer et modifier une transaction, mais pas la supprimer).
+
+La vérification est faite à deux endroits :
+
+- dans les vues, où les boutons non autorisés ne sont pas affichés
+- dans les contrôleurs, où l'action est refusée côté serveur même si la requête est forgée à la main
+
+### Matrice des droits (indicative)
+
+| Fonctionnalité                          | Admin | Parent principal | Co-parent | Ado | Enfant |
+| --------------------------------------- | :---: | :--------------: | :-------: | :-: | :----: |
+| Gérer les foyers et comptes             |  Oui  |       Non        |    Non    | Non |  Non   |
+| Configurer le foyer et les membres      |  Non  |       Oui        |    Non    | Non |  Non   |
+| Revenus, dépenses, enveloppes           |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Valider ou refuser une demande d'argent |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Import / export CSV                     |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Voir son solde et son historique        |  Non  |       Oui        |    Oui    | Oui |  Oui   |
+| Saisir ses dépenses personnelles        |  Non  |       Oui        |    Oui    | Oui |  Non   |
+| Faire une demande d'argent              |  Non  |       Non        |    Non    | Oui |  Oui   |
+| Renseigner ses goûts alimentaires       |  Non  |       Oui        |    Oui    | Oui |  Oui   |
+
+Cette matrice pourra être ajustée au cours du développement.
+
+---
+
+## Base de données (aperçu)
+
+Tables principales prévues :
+
+`users`, `roles`, `foyers`, `membres`, `menu`, `menu_role`, `permissions`, `enveloppes`, `transactions`, `categories`, `demandes_argent`, `gouts`, `liste_courses`
+
+La base SQLite est un simple fichier, ce qui facilite l'installation et le déploiement.
+
+---
+
+## Installation
+
+Section à compléter une fois le projet initialisé. Les étapes prévues sont les suivantes :
+
+1. Cloner le dépôt
+2. Installer les dépendances avec Composer
+3. Initialiser la base SQLite à partir du script SQL fourni (schéma et données de départ : rôles, menus, permissions)
+4. Lancer le serveur PHP intégré
+5. Se connecter avec le compte administrateur par défaut
+
+---
+
+## Périmètre
+
+Le projet reste volontairement léger. Il se concentre sur les fonctionnalités nécessaires : authentification, multi-rôle, autorisations, listes, filtres, import et export, formulaires. Il ne comprend ni prédictions budgétaires, ni statistiques avancées, ni application mobile.
+
+---
+
+## Licence
+
+Projet réalisé dans un cadre pédagogique.
