@@ -8,7 +8,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 
 /**
  * Validation côté serveur.
- * Règles : required, email, date, min:n, max:n, min_value:n, numeric, positive, same:champ, integer,
+ * Règles : required, email, date, monday, min:n, max:n, min_value:n, numeric, positive, same:champ, integer,
  * between:a,b, in:a,b,c, unique:table,colonne[,id], unique_scope:table,colonne,scope[,id]
  * Retourne un tableau [champ => message], vide si tout est valide.
  */
@@ -53,6 +53,7 @@ final class ValidationService
             "required" => $value === "" ? "Ce champ est obligatoire." : null,
             "email" => filter_var($value, FILTER_VALIDATE_EMAIL) === false ? "Adresse email invalide." : null,
             "date" => self::date($value),
+            "monday" => self::monday($value),
             "min" => mb_strlen($value) < (int) $arg ? "Minimum $arg caractères." : null,
             "max" => mb_strlen($value) > (int) $arg ? "Maximum $arg caractères." : null,
             "numeric" => !is_numeric($value) || !is_finite((float) $value) ? "Un nombre valide est attendu." : null,
@@ -126,5 +127,15 @@ final class ValidationService
         $date = \DateTimeImmutable::createFromFormat("!Y-m-d", $value);
 
         return $date === false || $date->format("Y-m-d") !== $value ? "Date invalide." : null;
+    }
+
+    private static function monday(string $value): ?string
+    {
+        if (self::date($value) !== null) {
+            return "Date invalide.";
+        }
+
+        $date = new \DateTimeImmutable($value);
+        return $date->format("N") === "1" ? null : "La date doit être un lundi.";
     }
 }

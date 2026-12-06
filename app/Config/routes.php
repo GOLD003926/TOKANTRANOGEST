@@ -2,6 +2,7 @@
 
 use App\Controllers\AuthController;
 use App\Controllers\CategorieController;
+use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
 use App\Controllers\DemandeArgentController;
 use App\Controllers\EnveloppeController;
@@ -165,6 +166,53 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal"]),
                 new PermissionMiddleware("categories", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /courses", [CourseController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("courses", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /courses/create", [CourseController::class, "create"]);
+                Flight::route("POST /courses", [CourseController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("courses", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /courses/@id/edit", [CourseController::class, "edit"]);
+                Flight::route("POST /courses/@id", [CourseController::class, "update"]);
+                Flight::route("POST /courses/@id/achete", [CourseController::class, "toggleAchete"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("courses", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /courses/@id/supprimer", [CourseController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("courses", "supprimer"),
             ],
         );
 
