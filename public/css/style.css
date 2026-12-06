@@ -207,6 +207,22 @@ select:focus {
     color: #b42318;
     font-weight: 600;
 }
+.dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+.dashboard-metric h2 {
+    margin-top: 0;
+    font-size: 1rem;
+}
+.dashboard-metric p {
+    margin-bottom: 0;
+}
+.dashboard-section {
+    margin-top: 1.5rem;
+}
 .course-week-nav {
     display: flex;
     align-items: center;
