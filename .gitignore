@@ -1,6 +1,7 @@
 guide.txt
 historique-cmd/*
-vendor/*
+/vendor/
+/database/database.sqlite
 
 storage/imports/*
 storage/exports/*

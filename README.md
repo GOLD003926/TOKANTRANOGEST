@@ -19,7 +19,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 
 | Élément                     | Technologie                        |
 | --------------------------- | ---------------------------------- |
-| Langage                     | PHP 8+                             |
+| Langage                     | PHP 8.3+                           |
 | Framework                   | FlightPHP                          |
 | Base de données             | SQLite3 (via Illuminate Database)  |
 | Gestionnaire de dépendances | Composer                           |
@@ -34,7 +34,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | Admin plateforme | Gère les foyers et les comptes à l'échelle de la plateforme                                |
 | Parent principal | Crée et configure le foyer, gère les membres et tout l'argent                              |
-| Co-parent        | Gère les revenus, dépenses et enveloppes, sans pouvoir supprimer le foyer ni les membres   |
+| Co-parent        | Gère les finances et consulte le foyer et ses membres, sans pouvoir modifier leur configuration |
 | Ado              | Consulte son argent de poche, saisit ses dépenses personnelles, fait des demandes d'argent |
 | Enfant           | Accès simplifié : sa tirelire, ses goûts alimentaires, ses demandes                        |
 
@@ -131,19 +131,21 @@ La vérification est faite à deux endroits :
 - dans les vues, où les boutons non autorisés ne sont pas affichés
 - dans les contrôleurs, où l'action est refusée côté serveur même si la requête est forgée à la main
 
-### Matrice des droits (indicative)
+### Matrice des droits
 
-| Fonctionnalité                          | Admin | Parent principal | Co-parent | Ado | Enfant |
-| --------------------------------------- | :---: | :--------------: | :-------: | :-: | :----: |
-| Gérer les foyers et comptes             |  Oui  |       Non        |    Non    | Non |  Non   |
-| Configurer le foyer et les membres      |  Non  |       Oui        |    Non    | Non |  Non   |
-| Revenus, dépenses, enveloppes           |  Non  |       Oui        |    Oui    | Non |  Non   |
-| Valider ou refuser une demande d'argent |  Non  |       Oui        |    Oui    | Non |  Non   |
-| Import / export CSV                     |  Non  |       Oui        |    Oui    | Non |  Non   |
-| Voir son solde et son historique        |  Non  |       Oui        |    Oui    | Oui |  Oui   |
-| Saisir ses dépenses personnelles        |  Non  |       Oui        |    Oui    | Oui |  Non   |
-| Faire une demande d'argent              |  Non  |       Non        |    Non    | Oui |  Oui   |
-| Renseigner ses goûts alimentaires       |  Non  |       Oui        |    Oui    | Oui |  Oui   |
+| Fonctionnalité                           | Admin | Parent principal | Co-parent | Ado | Enfant |
+| ---------------------------------------- | :---: | :--------------: | :-------: | :-: | :----: |
+| Gérer les foyers et comptes              |  Oui  |       Non        |    Non    | Non |  Non   |
+| Consulter le foyer et les membres        |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Configurer le foyer et gérer les membres |  Non  |       Oui        |    Non    | Non |  Non   |
+| Revenus, dépenses, enveloppes            |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Dépenses personnelles                    |  Non  |       Non        |    Non    | Oui |  Non   |
+| Valider ou refuser une demande d'argent  |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Import / export CSV                      |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Consulter son solde et ses opérations    |  Non  |       Non        |    Non    | Oui |  Oui   |
+| Faire une demande d'argent               |  Non  |       Non        |    Non    | Oui |  Oui   |
+| Liste de courses                         |  Non  |       Oui        |    Oui    | Non |  Non   |
+| Gérer ses goûts alimentaires             |  Non  |       Oui        |    Oui    | Oui |  Oui   |
 
 Cette matrice pourra être ajustée au cours du développement.
 
@@ -161,13 +163,20 @@ La base SQLite est un simple fichier, ce qui facilite l'installation et le dépl
 
 ## Installation
 
-Section à compléter une fois le projet initialisé. Les étapes prévues sont les suivantes :
+Prérequis : PHP 8.3 avec PDO SQLite et Mbstring, et Composer.
 
-1. Cloner le dépôt
-2. Installer les dépendances avec Composer
-3. Initialiser la base SQLite à partir du script SQL fourni (schéma et données de départ : rôles, menus, permissions)
-4. Lancer le serveur PHP intégré
-5. Se connecter avec le compte administrateur par défaut
+Depuis la racine du dépôt :
+
+```bash
+composer install
+php database/migrate.php --fresh
+php database/demo.php
+php -S localhost:8000 -t public
+```
+
+`--fresh` recrée la base et supprime toutes les données locales. La commande de démonstration est facultative; elle crée un foyer complet avec un parent principal, un co-parent, un ado et un enfant, ainsi que des données financières et alimentaires. Le mot de passe commun des quatre comptes de démonstration est `demo1234`; leurs adresses email sont affichées par le script. Le compte admin plateforme est créé par la migration : `admin@tokantranogest.local` / `admin123` (à modifier avant tout déploiement).
+
+La base se trouve dans `database/database.sqlite` et est régénérable; elle n'est pas versionnée.
 
 ---
 
