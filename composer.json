@@ -1,6 +1,14 @@
 {
-    "require": {
-        "mikecao/flight": "^3.19",
-        "illuminate/database": "^13.45"
-    }
+  "require": {
+    "mikecao/flight": "^3.19",
+    "illuminate/database": "^13.45"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    },
+    "files": [
+      "app/Helpers/functions.php"
+    ]
+  }
 }

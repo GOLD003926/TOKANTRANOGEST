@@ -1,3 +1,8 @@
 guide.txt
 historique-cmd/*
 vendor/*
+
+storage/imports/*
+storage/exports/*
+!storage/imports/.gitkeep
+!storage/exports/.gitkeep

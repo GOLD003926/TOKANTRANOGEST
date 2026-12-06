@@ -21,7 +21,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 | --------------------------- | ---------------------------------- |
 | Langage                     | PHP 8+                             |
 | Framework                   | FlightPHP                          |
-| Base de données             | SQLite3 (via PDO)                  |
+| Base de données             | SQLite3 (via Illuminate Database)  |
 | Gestionnaire de dépendances | Composer                           |
 | Front                       | HTML / CSS / JavaScript (vues PHP) |
 | Versionnement               | Git / GitHub                       |
