@@ -6,6 +6,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\DemandeArgentController;
 use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
+use App\Controllers\GoutController;
 use App\Controllers\ImportExportController;
 use App\Controllers\MembreController;
 use App\Controllers\TransactionController;
@@ -221,6 +222,52 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal", "coparent", "ado"]),
                 new PermissionMiddleware("transactions", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /gouts", [GoutController::class, "index"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),
+                new PermissionMiddleware("gouts", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /gouts/create", [GoutController::class, "create"]);
+                Flight::route("POST /gouts", [GoutController::class, "store"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),
+                new PermissionMiddleware("gouts", "creer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /gouts/@id/edit", [GoutController::class, "edit"]);
+                Flight::route("POST /gouts/@id", [GoutController::class, "update"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),
+                new PermissionMiddleware("gouts", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /gouts/@id/supprimer", [GoutController::class, "destroy"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),
+                new PermissionMiddleware("gouts", "supprimer"),
             ],
         );
 
