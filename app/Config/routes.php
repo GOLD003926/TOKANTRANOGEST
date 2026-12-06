@@ -1,6 +1,7 @@
 <?php
 
 use App\Controllers\AuthController;
+use App\Controllers\AdminController;
 use App\Controllers\CategorieController;
 use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
@@ -40,6 +41,50 @@ Flight::group(
     function () {
         Flight::route("POST /logout", [AuthController::class, "logout"]);
         Flight::route("GET /dashboard", [DashboardController::class, "index"]);
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /admin/foyers", [AdminController::class, "foyers"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("foyers", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /admin/foyers/@id/supprimer", [AdminController::class, "destroyFoyer"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("foyers", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /admin/users", [AdminController::class, "users"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("users", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /admin/users/@id/statut", [AdminController::class, "changerStatutUtilisateur"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("users", "modifier"),
+            ],
+        );
 
         Flight::group(
             "",
