@@ -5,6 +5,7 @@ use App\Controllers\CategorieController;
 use App\Controllers\DashboardController;
 use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
+use App\Controllers\ImportExportController;
 use App\Controllers\MembreController;
 use App\Controllers\TransactionController;
 use App\Middleware\AuthMiddleware;
@@ -254,6 +255,30 @@ Flight::group(
             [
                 new RoleMiddleware(["parent_principal"]),
                 new PermissionMiddleware("transactions", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /transactions/export", [ImportExportController::class, "export"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("import_export", "exporter"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /transactions/import", [ImportExportController::class, "index"]);
+                Flight::route("GET /transactions/import/exemple", [ImportExportController::class, "exemple"]);
+                Flight::route("POST /transactions/import", [ImportExportController::class, "importer"]);
+            },
+            [
+                new RoleMiddleware(["parent_principal", "coparent"]),
+                new PermissionMiddleware("import_export", "importer"),
             ],
         );
     },
