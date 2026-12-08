@@ -1,5 +1,7 @@
 (() => {
+    // ------------------------------------------------------------
     // Panneau utilisateur (flottant)
+    // ------------------------------------------------------------
     const userChip = document.getElementById("user-chip");
     const userChipToggle = document.getElementById("user-chip-toggle");
 
@@ -7,6 +9,19 @@
         if (!userChip || !userChipToggle) return;
         userChip.classList.remove("is-open");
         userChipToggle.setAttribute("aria-expanded", "false");
+    };
+
+    // ------------------------------------------------------------
+    // Dock : groupes / popovers
+    // ------------------------------------------------------------
+    const dockGroups = Array.from(document.querySelectorAll(".dock-group"));
+
+    const closeDockGroups = () => {
+        dockGroups.forEach((group) => {
+            group.classList.remove("is-open");
+            const toggle = group.querySelector("[data-dock-toggle]");
+            if (toggle) toggle.setAttribute("aria-expanded", "false");
+        });
     };
 
     if (userChip && userChipToggle) {
@@ -22,17 +37,6 @@
             }
         });
     }
-
-    // Dock : groupes / popovers
-    const dockGroups = Array.from(document.querySelectorAll(".dock-group"));
-
-    const closeDockGroups = () => {
-        dockGroups.forEach((group) => {
-            group.classList.remove("is-open");
-            const toggle = group.querySelector("[data-dock-toggle]");
-            if (toggle) toggle.setAttribute("aria-expanded", "false");
-        });
-    };
 
     dockGroups.forEach((group) => {
         const toggle = group.querySelector("[data-dock-toggle]");
@@ -69,7 +73,9 @@
         }
     });
 
-    // Filtrage des catégories selon le type de transaction.
+    // ------------------------------------------------------------
+    // Filtrage des catégories selon le type de transaction
+    // ------------------------------------------------------------
     document.querySelectorAll("[data-transaction-form]").forEach((form) => {
         const type = form.querySelector("[data-transaction-type]");
         const category = form.querySelector("[data-transaction-category]");
@@ -98,9 +104,10 @@
         type.addEventListener("change", filtrerCategories);
         filtrerCategories();
     });
-})();
 
+    // ------------------------------------------------------------
     // Stepper pour formulaires longs (modals)
+    // ------------------------------------------------------------
     document.querySelectorAll("[data-stepper]").forEach((form) => {
         const steps = Array.from(form.querySelectorAll("[data-step]"));
         const buttons = Array.from(form.querySelectorAll("[data-stepper-btn]"));
@@ -162,3 +169,82 @@
         const errorStepIndex = steps.findIndex((step) => step.querySelector(".error"));
         show(errorStepIndex >= 0 ? errorStepIndex : 0);
     });
+
+    // ------------------------------------------------------------
+    // Recherche : attendre une courte pause avant de filtrer
+    // ------------------------------------------------------------
+    document.querySelectorAll("form[data-live-search]").forEach((form) => {
+        const champ = form.querySelector('input[type="search"]');
+        if (!champ) return;
+
+        let minuterie = null;
+        let derniereValeur = champ.value;
+
+        champ.addEventListener("input", () => {
+            window.clearTimeout(minuterie);
+            minuterie = window.setTimeout(() => {
+                if (champ.value === derniereValeur) return;
+                derniereValeur = champ.value;
+                if (typeof form.requestSubmit === "function") {
+                    form.requestSubmit();
+                } else {
+                    form.submit();
+                }
+            }, 450);
+        });
+    });
+
+    // ------------------------------------------------------------
+    // Protection contre le double envoi et retour visuel
+    // ------------------------------------------------------------
+    const restaurerBoutons = (form) => {
+        delete form.dataset.submitting;
+        form.removeAttribute("aria-busy");
+
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((bouton) => {
+            bouton.disabled = false;
+            bouton.removeAttribute("aria-busy");
+            if (bouton.dataset.labelInitial !== undefined) {
+                bouton.textContent = bouton.dataset.labelInitial;
+                delete bouton.dataset.labelInitial;
+            }
+        });
+    };
+
+    document.querySelectorAll("form").forEach((form) => {
+        const methode = (form.getAttribute("method") || "get").toLowerCase();
+        if (methode !== "post") return;
+
+        form.addEventListener("submit", (event) => {
+            if (event.defaultPrevented) return;
+
+            if (form.dataset.submitting === "1") {
+                event.preventDefault();
+                return;
+            }
+
+            form.dataset.submitting = "1";
+            form.setAttribute("aria-busy", "true");
+
+            const submitter = event.submitter;
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((bouton) => {
+                if (bouton === submitter) {
+                    bouton.dataset.labelInitial = bouton.textContent ?? "";
+                    bouton.setAttribute("aria-busy", "true");
+                    const libelle = bouton.dataset.loadingLabel;
+                    bouton.textContent = libelle || (bouton.dataset.labelInitial || "Envoi") + "…";
+                } else {
+                    bouton.disabled = true;
+                }
+            });
+
+            // Si un autre gestionnaire annule finalement l'envoi (confirmation),
+            // on remet les boutons dans leur état normal.
+            window.setTimeout(() => {
+                if (event.defaultPrevented) {
+                    restaurerBoutons(form);
+                }
+            }, 0);
+        });
+    });
+})();

@@ -12,7 +12,7 @@
         </div>
     </div>
 
-    <form method="get" action="/enveloppes" class="card card-compact filters-card" style="padding:0.75rem 1rem;">
+    <form method="get" action="/enveloppes" class="card card-compact filters-card" style="padding:0.75rem 1rem;" data-live-search>
         <div class="filters-grid" style="grid-template-columns:minmax(180px,320px) auto; align-items:end;">
             <div class="field">
                 <label for="recherche">Nom</label>

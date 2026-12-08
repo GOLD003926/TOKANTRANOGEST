@@ -27,7 +27,12 @@ final class DemandeArgentController
         $this->verifierRoleLecture();
         $foyerId = $this->foyerId();
         $isParent = $this->estParent();
-        $filtres = ["statut" => "", "membre_id" => ""];
+        $filtres = [
+            "statut" => "",
+            "membre_id" => "",
+            "tri" => "created_at",
+            "sens" => "desc",
+        ];
         $erreursFiltres = [];
 
         $statut = $_GET["statut"] ?? "";
@@ -73,6 +78,19 @@ final class DemandeArgentController
             }
         }
 
+        $triBrut = $_GET["tri"] ?? "created_at";
+        $sensBrut = $_GET["sens"] ?? "desc";
+        if (!is_string($triBrut) || !in_array($triBrut, ["created_at", "montant", "statut", "motif"], true)) {
+            $erreursFiltres[] = "Le tri demandé est invalide.";
+        } else {
+            $filtres["tri"] = $triBrut;
+        }
+        if (!is_string($sensBrut) || !in_array($sensBrut, ["asc", "desc"], true)) {
+            $erreursFiltres[] = "Le sens du tri est invalide.";
+        } else {
+            $filtres["sens"] = $sensBrut;
+        }
+
         $query = DemandeArgent::query()
             ->with("membre.user")
             ->where("foyer_id", $foyerId)
@@ -96,7 +114,11 @@ final class DemandeArgentController
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / $pageSize));
         $page = min($page, $lastPage);
-        $demandes = $query->orderByDesc("created_at")->orderByDesc("id")
+        $tri = in_array($filtres["tri"], ["created_at", "montant", "statut", "motif"], true)
+            ? $filtres["tri"]
+            : "created_at";
+        $sens = $filtres["sens"] === "asc" ? "asc" : "desc";
+        $demandes = $query->orderBy($tri, $sens)->orderBy("id", $sens)
             ->offset(($page - 1) * $pageSize)->limit($pageSize)->get();
 
         $filtresPagination = array_filter($filtres, static fn(string $v): bool => $v !== "");
@@ -111,6 +133,26 @@ final class DemandeArgentController
                 ? Membre::query()->with("user")->where("foyer_id", $foyerId)->orderBy("id")->get()
                 : [],
             "pagination" => $this->pagination($page, $lastPage, "/demandes", $filtresPagination),
+        ]);
+    }
+
+    public function show(string $id): void
+    {
+        $this->verifierRoleLecture();
+        $demande = $this->demandeDuFoyer($id);
+
+        if (!$this->estParent()) {
+            $membreId = $this->membreId($this->foyerId());
+            if ((int) $demande->membre_id !== $membreId) {
+                throw new ForbiddenException();
+            }
+        }
+
+        view("demandes/show", [
+            "title" => "Détail de la demande",
+            "demande" => $demande,
+            "isParent" => $this->estParent(),
+            "statuts" => self::STATUTS,
         ]);
     }
 
@@ -256,6 +298,23 @@ final class DemandeArgentController
         if (!$this->estParent()) {
             throw new ForbiddenException();
         }
+    }
+
+    private function demandeDuFoyer(string $id): DemandeArgent
+    {
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id < 1) {
+            throw new ModelNotFoundException();
+        }
+
+        $demande = DemandeArgent::query()
+            ->with(["membre.user", "traiteur", "transaction"])
+            ->where("foyer_id", $this->foyerId())
+            ->whereHas("membre", function (Builder $query): void {
+                $query->where("foyer_id", $this->foyerId());
+            })
+            ->findOrFail((int) $id);
+
+        return $demande;
     }
 
     private function estParent(): bool

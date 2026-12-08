@@ -1,3 +1,30 @@
+<?php
+$tri = $filtres["tri"] ?? "created_at";
+$sens = $filtres["sens"] ?? "desc";
+$lienTri = static function (string $colonne) use ($filtres, $tri, $sens): string {
+    $nouveauSens = ($tri === $colonne && $sens === "asc") ? "desc" : "asc";
+    $query = array_filter(
+        array_merge($filtres, ["tri" => $colonne, "sens" => $nouveauSens]),
+        static fn(string $valeur): bool => $valeur !== "",
+    );
+
+    return "/demandes?" . http_build_query($query);
+};
+$indicateurTri = static function (string $colonne) use ($tri, $sens): string {
+    if ($tri !== $colonne) {
+        return "";
+    }
+
+    return $sens === "asc" ? " ▲" : " ▼";
+};
+$ariaTri = static function (string $colonne) use ($tri, $sens): string {
+    if ($tri !== $colonne) {
+        return "none";
+    }
+
+    return $sens === "asc" ? "ascending" : "descending";
+};
+?>
 <div class="page-screen">
     <div class="page-header">
         <div>
@@ -11,7 +38,9 @@
     </div>
     <?= error_tag("commentaire") ?>
 
-    <form method="get" action="/demandes" class="card card-compact filters-card" style="padding:0.85rem 1rem;">
+    <form method="get" action="/demandes" class="card card-compact filters-card" style="padding:0.85rem 1rem;" data-live-search>
+        <input type="hidden" name="tri" value="<?= h($tri) ?>">
+        <input type="hidden" name="sens" value="<?= h($sens) ?>">
         <div class="filters-grid" style="grid-template-columns:minmax(160px,220px) <?= $isParent ? "minmax(180px,260px) " : "" ?>auto; align-items:end;">
             <div class="field">
                 <label for="statut">Statut</label>
@@ -49,8 +78,12 @@
                 <table>
                     <thead><tr>
                         <?php if ($isParent): ?><th>Membre</th><?php endif; ?>
-                        <th class="table-num">Montant</th><th>Motif</th><th>Statut</th><th>Commentaire</th><th>Date</th>
-                        <?php if ($isParent): ?><th>Actions</th><?php endif; ?>
+                        <th class="table-num" aria-sort="<?= $ariaTri("montant") ?>"><a class="table-sort" href="<?= h($lienTri("montant")) ?>">Montant<?= $indicateurTri("montant") ?></a></th>
+                        <th aria-sort="<?= $ariaTri("motif") ?>"><a class="table-sort" href="<?= h($lienTri("motif")) ?>">Motif<?= $indicateurTri("motif") ?></a></th>
+                        <th aria-sort="<?= $ariaTri("statut") ?>"><a class="table-sort" href="<?= h($lienTri("statut")) ?>">Statut<?= $indicateurTri("statut") ?></a></th>
+                        <th>Commentaire</th>
+                        <th aria-sort="<?= $ariaTri("created_at") ?>"><a class="table-sort" href="<?= h($lienTri("created_at")) ?>">Date<?= $indicateurTri("created_at") ?></a></th>
+                        <th>Actions</th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($demandes as $demande): ?>
@@ -62,18 +95,19 @@
                             <td><span class="badge <?= $badge ?>"><?= h($statuts[$demande->statut] ?? $demande->statut) ?></span></td>
                             <td><?= h($demande->commentaire ?? "—") ?></td>
                             <td><?= h($demande->created_at?->format("d/m/Y H:i") ?? "—") ?></td>
-                            <?php if ($isParent): ?>
                             <td class="table-actions">
-                                <?php if ($demande->statut === "en_attente" && can("demandes", "valider")): ?>
-                                    <form method="post" class="table-actions-cell demande-actions">
-                                        <?= csrf_field() ?>
-                                        <input type="text" name="commentaire" class="input-inline" maxlength="255" value="<?= h(old("commentaire")) ?>" placeholder="Commentaire (facultatif)">
-                                        <button type="submit" class="btn btn-sm" formaction="/demandes/<?= (int) $demande->id ?>/accepter">Accepter</button>
-                                        <button type="submit" class="btn btn-light btn-sm" formaction="/demandes/<?= (int) $demande->id ?>/refuser">Refuser</button>
-                                    </form>
-                                <?php else: ?><span class="muted">—</span><?php endif; ?>
+                                <div class="table-actions-cell">
+                                    <a class="table-link" href="/demandes/<?= (int) $demande->id ?>">Voir</a>
+                                    <?php if ($isParent && $demande->statut === "en_attente" && can("demandes", "valider")): ?>
+                                        <form method="post" class="table-actions-cell demande-actions" style="display:inline-flex;">
+                                            <?= csrf_field() ?>
+                                            <input type="text" name="commentaire" class="input-inline" maxlength="255" value="<?= h(old("commentaire")) ?>" placeholder="Commentaire (facultatif)">
+                                            <button type="submit" class="btn btn-sm" formaction="/demandes/<?= (int) $demande->id ?>/accepter">Accepter</button>
+                                            <button type="submit" class="btn btn-light btn-sm" formaction="/demandes/<?= (int) $demande->id ?>/refuser">Refuser</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
                             </td>
-                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

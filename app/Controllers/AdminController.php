@@ -8,6 +8,7 @@ use App\Exceptions\ForbiddenException;
 use App\Models\Foyer;
 use App\Models\Membre;
 use App\Models\Role;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\FlashService;
@@ -103,6 +104,51 @@ final class AdminController
         ]);
     }
 
+    public function corbeille(): void
+    {
+        $this->verifierAdmin();
+        $erreurs = [];
+        $page = $this->page($erreurs);
+        $query = Transaction::onlyTrashed()
+            ->with(["foyer", "enveloppe", "categorie", "membre.user", "auteur"]);
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $lastPage);
+        $transactions = $query
+            ->orderByDesc("deleted_at")
+            ->orderByDesc("id")
+            ->offset(($page - 1) * self::PAGE_SIZE)
+            ->limit(self::PAGE_SIZE)
+            ->get();
+
+        view("admin/corbeille", [
+            "title" => "Corbeille des transactions",
+            "transactions" => $transactions,
+            "erreurs" => $erreurs,
+            "pagination" => $this->pagination($page, $lastPage, "/admin/corbeille", []),
+        ]);
+    }
+
+    public function restaurerTransaction(string $id): void
+    {
+        $this->verifierAdmin();
+        $transaction = $this->transactionSupprimee($id);
+        $transaction->restore();
+
+        FlashService::add("success", "La transaction a été restaurée.");
+        redirect_to("/admin/corbeille");
+    }
+
+    public function supprimerDefinitivementTransaction(string $id): void
+    {
+        $this->verifierAdmin();
+        $transaction = $this->transactionSupprimee($id);
+        $transaction->forceDelete();
+
+        FlashService::add("success", "La transaction a été supprimée définitivement.");
+        redirect_to("/admin/corbeille");
+    }
+
     public function destroyFoyer(string $id): void
     {
         $this->verifierAdmin();
@@ -175,6 +221,15 @@ final class AdminController
         }
 
         return User::query()->findOrFail((int) $id);
+    }
+
+    private function transactionSupprimee(string $id): Transaction
+    {
+        if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id < 1) {
+            throw new ModelNotFoundException();
+        }
+
+        return Transaction::onlyTrashed()->findOrFail((int) $id);
     }
 
     /** @param array<int, string> $codesRole

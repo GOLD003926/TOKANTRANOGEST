@@ -111,7 +111,8 @@ CREATE TABLE transactions (
     auteur_id         INTEGER NOT NULL REFERENCES users(id),
     demande_id        INTEGER REFERENCES demandes_argent(id) ON DELETE SET NULL,
     created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
+    updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+    deleted_at        DATETIME            -- suppression logique (corbeille admin)
 );
 
 CREATE TABLE demandes_argent (
@@ -170,7 +171,7 @@ SELECT
     COALESCE(SUM(CASE WHEN t.type = 'sortie' THEN t.montant END), 0) AS total_sorties,
     COALESCE(SUM(CASE WHEN t.type = 'entree' THEN t.montant ELSE -t.montant END), 0) AS solde
 FROM enveloppes e
-LEFT JOIN transactions t ON t.enveloppe_id = e.id
+LEFT JOIN transactions t ON t.enveloppe_id = e.id AND t.deleted_at IS NULL
 GROUP BY e.id;
 
 CREATE VIEW v_solde_membres AS
@@ -179,7 +180,7 @@ SELECT
     m.foyer_id,
     COALESCE(SUM(CASE WHEN t.type = 'entree' THEN t.montant ELSE -t.montant END), 0) AS solde
 FROM membres m
-LEFT JOIN transactions t ON t.membre_id = m.id
+LEFT JOIN transactions t ON t.membre_id = m.id AND t.deleted_at IS NULL
 GROUP BY m.id;
 
 -- ============================================================
@@ -192,5 +193,6 @@ CREATE INDEX idx_menu_parent         ON menu(parent_id, ordre);
 CREATE INDEX idx_trans_foyer_date    ON transactions(foyer_id, date_transaction);
 CREATE INDEX idx_trans_enveloppe     ON transactions(enveloppe_id);
 CREATE INDEX idx_trans_membre        ON transactions(membre_id);
+CREATE INDEX idx_trans_supprimees    ON transactions(deleted_at);
 CREATE INDEX idx_demandes_statut     ON demandes_argent(foyer_id, statut);
 CREATE INDEX idx_courses_semaine     ON liste_courses(foyer_id, semaine_debut);

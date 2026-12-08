@@ -11,6 +11,7 @@ use App\Controllers\FoyerController;
 use App\Controllers\GoutController;
 use App\Controllers\ImportExportController;
 use App\Controllers\MembreController;
+use App\Controllers\ProfilController;
 use App\Controllers\TransactionController;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -41,6 +42,11 @@ Flight::group(
     function () {
         Flight::route("POST /logout", [AuthController::class, "logout"]);
         Flight::route("GET /dashboard", [DashboardController::class, "index"]);
+        Flight::route("GET /profil", [ProfilController::class, "show"]);
+        Flight::route("GET /profil/edit", [ProfilController::class, "edit"]);
+        Flight::route("POST /profil", [ProfilController::class, "update"]);
+        Flight::route("GET /profil/mot-de-passe", [ProfilController::class, "editPassword"]);
+        Flight::route("POST /profil/mot-de-passe", [ProfilController::class, "updatePassword"]);
 
         Flight::group(
             "",
@@ -83,6 +89,29 @@ Flight::group(
             [
                 new RoleMiddleware(["admin"]),
                 new PermissionMiddleware("users", "modifier"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("GET /admin/corbeille", [AdminController::class, "corbeille"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("transactions", "supprimer"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
+                Flight::route("POST /admin/corbeille/@id/restaurer", [AdminController::class, "restaurerTransaction"]);
+                Flight::route("POST /admin/corbeille/@id/supprimer", [AdminController::class, "supprimerDefinitivementTransaction"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("transactions", "supprimer"),
             ],
         );
 
@@ -311,6 +340,7 @@ Flight::group(
             "",
             function () {
                 Flight::route("GET /transactions", [TransactionController::class, "index"]);
+                Flight::route("GET /transactions/@id:[0-9]+", [TransactionController::class, "show"]);
             },
             [
                 new RoleMiddleware(["parent_principal", "coparent", "ado"]),
@@ -368,6 +398,7 @@ Flight::group(
             "",
             function () {
                 Flight::route("GET /demandes", [DemandeArgentController::class, "index"]);
+                Flight::route("GET /demandes/@id:[0-9]+", [DemandeArgentController::class, "show"]);
             },
             [
                 new RoleMiddleware(["parent_principal", "coparent", "ado", "enfant"]),

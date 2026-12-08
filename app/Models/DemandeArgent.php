@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class DemandeArgent extends Model
 {
@@ -30,5 +31,15 @@ class DemandeArgent extends Model
     public function traitePar(): BelongsTo
     {
         return $this->belongsTo(User::class, "traite_par");
+    }
+
+    public function traiteur(): BelongsTo
+    {
+        return $this->traitePar();
+    }
+
+    public function transaction(): HasOne
+    {
+        return $this->hasOne(Transaction::class, "demande_id");
     }
 }

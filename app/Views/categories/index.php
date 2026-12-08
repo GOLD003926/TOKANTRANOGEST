@@ -12,7 +12,7 @@
         </div>
     </div>
 
-    <form method="get" action="/categories" class="card card-compact filters-card" style="padding:0.75rem 1rem;">
+    <form method="get" action="/categories" class="card card-compact filters-card" style="padding:0.75rem 1rem;" data-live-search>
         <div class="filters-grid" style="grid-template-columns:minmax(160px,220px) minmax(180px,1fr) auto; align-items:end;">
             <div class="field">
                 <label for="type">Type</label>

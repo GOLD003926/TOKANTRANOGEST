@@ -69,3 +69,61 @@ function flash_messages(): array
 {
     return FlashService::messages();
 }
+
+/**
+ * Construit un fil d'Ariane simple à partir de l'URL courante.
+ *
+ * @return array<int, array{label: string, url: ?string}>
+ */
+function breadcrumb_items(): array
+{
+    $chemin = parse_url($_SERVER["REQUEST_URI"] ?? "/", PHP_URL_PATH);
+    $chemin = is_string($chemin) ? trim($chemin, "/") : "";
+    if ($chemin === "" || $chemin === "dashboard") {
+        return [];
+    }
+
+    $libelles = [
+        "transactions" => "Transactions",
+        "demandes" => "Demandes d'argent",
+        "categories" => "Catégories",
+        "enveloppes" => "Enveloppes",
+        "membres" => "Membres",
+        "courses" => "Liste de courses",
+        "gouts" => "Goûts",
+        "foyer" => "Foyer",
+        "profil" => "Mon profil",
+        "admin" => "Administration",
+        "foyers" => "Foyers",
+        "users" => "Utilisateurs",
+        "corbeille" => "Corbeille",
+        "create" => "Ajouter",
+        "edit" => "Modifier",
+        "import" => "Import / export",
+        "mot-de-passe" => "Changer le mot de passe",
+        "setup" => "Configuration",
+    ];
+
+    $elements = [["label" => "Accueil", "url" => "/dashboard"]];
+    $url = "";
+
+    foreach (explode("/", $chemin) as $segment) {
+        if ($segment === "") {
+            continue;
+        }
+
+        $url .= "/" . $segment;
+        if (ctype_digit($segment)) {
+            $libelle = "Détail";
+        } else {
+            $libelle = $libelles[$segment] ?? ucfirst(str_replace("-", " ", $segment));
+        }
+
+        $elements[] = [
+            "label" => $libelle,
+            "url" => str_starts_with($url, "/admin/") || $url === "/admin" ? null : $url,
+        ];
+    }
+
+    return $elements;
+}

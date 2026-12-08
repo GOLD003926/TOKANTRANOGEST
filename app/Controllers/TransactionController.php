@@ -51,7 +51,7 @@ final class TransactionController
 
         if ($vue === "semaine") {
             $donnees["semaines"] = (clone $query)
-                ->where("type", "sortie")
+                ->where("transactions.type", "sortie")
                 ->selectRaw(
                     "date(date_transaction, 'weekday 0', '-6 days') AS semaine_debut, " .
                     "SUM(montant) AS total, COUNT(*) AS nombre",
@@ -66,10 +66,9 @@ final class TransactionController
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($page, $lastPage);
-        $transactions = (clone $query)
+        $transactions = $this->appliquerTri(clone $query, $filtres["tri"], $filtres["sens"])
+            ->select("transactions.*")
             ->with(["enveloppe", "categorie", "membre.user"])
-            ->orderByDesc("date_transaction")
-            ->orderByDesc("id")
             ->offset(($page - 1) * self::PAGE_SIZE)
             ->limit(self::PAGE_SIZE)
             ->get();
@@ -78,6 +77,28 @@ final class TransactionController
         $donnees["pagination"] = $this->pagination($page, $lastPage, $queryParams);
 
         view("transactions/index", $donnees);
+    }
+
+    public function show(string $id): void
+    {
+        $this->verifierRoleLecture();
+        $transaction = $this->transactionDuFoyer($id);
+        $isAdo = self::roleCode() === "ado";
+
+        if ($isAdo) {
+            $membreId = self::membreId(self::foyerId());
+            if ((int) $transaction->membre_id !== $membreId || $transaction->type !== "sortie") {
+                throw new ForbiddenException();
+            }
+        }
+
+        view("transactions/show", [
+            "title" => "Détail de la transaction",
+            "transaction" => $transaction,
+            "isAdo" => $isAdo,
+            "types" => ["entree" => "Entrée", "sortie" => "Sortie"],
+            "frequences" => $this->libellesFrequences(),
+        ]);
     }
 
     public function create(): void
@@ -240,32 +261,67 @@ final class TransactionController
         $transaction = $this->transactionDuFoyer($id);
         $transaction->delete();
 
-        FlashService::add("success", "La transaction a été supprimée.");
+        FlashService::add("success", "La transaction a été déplacée dans la corbeille.");
         redirect_to("/transactions");
+    }
+
+    private function appliquerTri(Builder $query, string $tri, string $sens): Builder
+    {
+        $direction = $sens === "asc" ? "asc" : "desc";
+
+        switch ($tri) {
+            case "montant":
+                $query->orderBy("transactions.montant", $direction);
+                break;
+            case "type":
+                $query->orderBy("transactions.type", $direction);
+                break;
+            case "description":
+                $query->orderBy("transactions.description", $direction);
+                break;
+            case "categorie":
+                $query->leftJoin("categories", "transactions.categorie_id", "=", "categories.id")
+                    ->orderBy("categories.nom", $direction);
+                break;
+            case "enveloppe":
+                $query->leftJoin("enveloppes", "transactions.enveloppe_id", "=", "enveloppes.id")
+                    ->orderBy("enveloppes.nom", $direction);
+                break;
+            case "membre":
+                $query->leftJoin("membres", "transactions.membre_id", "=", "membres.id")
+                    ->leftJoin("users", "membres.user_id", "=", "users.id")
+                    ->orderBy("users.nom", $direction);
+                break;
+            default:
+                $query->orderBy("transactions.date_transaction", $direction);
+                break;
+        }
+
+        return $query->orderBy("transactions.id", $direction);
     }
 
     private function requeteFoyer(int $foyerId, array $filtres, bool $isAdo): Builder
     {
-        $query = Transaction::query()->where("foyer_id", $foyerId);
+        $query = Transaction::query()->where("transactions.foyer_id", $foyerId);
         if ($isAdo) {
-            $query->where("membre_id", self::membreId($foyerId))
-                ->where("type", "sortie");
+            $query->where("transactions.membre_id", self::membreId($foyerId))
+                ->where("transactions.type", "sortie");
         }
 
         foreach (["du" => ">=", "au" => "<="] as $champ => $operateur) {
             if ($filtres[$champ] !== "") {
-                $query->where("date_transaction", $operateur, $filtres[$champ]);
+                $query->where("transactions.date_transaction", $operateur, $filtres[$champ]);
             }
         }
 
         foreach (["type", "enveloppe_id", "categorie_id", "membre_id"] as $champ) {
             if ($filtres[$champ] !== "") {
-                $query->where($champ, $filtres[$champ]);
+                $query->where("transactions." . $champ, $filtres[$champ]);
             }
         }
 
         if ($filtres["recherche"] !== "") {
-            $query->where("description", "like", "%" . $filtres["recherche"] . "%");
+            $query->where("transactions.description", "like", "%" . $filtres["recherche"] . "%");
         }
 
         return $query;
@@ -293,6 +349,8 @@ final class TransactionController
             "categorie_id" => "",
             "membre_id" => "",
             "recherche" => "",
+            "tri" => "date_transaction",
+            "sens" => "desc",
         ];
         $regles = [
             "du" => "date",
@@ -321,6 +379,28 @@ final class TransactionController
                 continue;
             }
             $filtres[$champ] = $valeur;
+        }
+
+        $colonnesTri = [
+            "date_transaction",
+            "montant",
+            "type",
+            "description",
+            "categorie",
+            "enveloppe",
+            "membre",
+        ];
+        $triBrut = $_GET["tri"] ?? "date_transaction";
+        $sensBrut = $_GET["sens"] ?? "desc";
+        if (!is_string($triBrut) || !in_array($triBrut, $colonnesTri, true)) {
+            $erreurs[] = "Le tri demandé est invalide.";
+        } else {
+            $filtres["tri"] = $triBrut;
+        }
+        if (!is_string($sensBrut) || !in_array($sensBrut, ["asc", "desc"], true)) {
+            $erreurs[] = "Le sens du tri est invalide.";
+        } else {
+            $filtres["sens"] = $sensBrut;
         }
 
         $pageBrute = $_GET["page"] ?? "1";
@@ -461,7 +541,7 @@ final class TransactionController
         }
 
         $transaction = Transaction::query()
-            ->with(["enveloppe", "categorie", "membre.user"])
+            ->with(["enveloppe", "categorie", "membre.user", "auteur"])
             ->where("foyer_id", self::foyerId())
             ->findOrFail((int) $id);
 

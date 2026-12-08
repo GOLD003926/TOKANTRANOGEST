@@ -55,9 +55,9 @@ final class ImportExportController
                 "transactions.*",
                 "enveloppes.nom as enveloppe_nom",
                 "categories.nom as categorie_nom",
-            ])
-            ->orderByDesc("transactions.date_transaction")
-            ->orderByDesc("transactions.id");
+            ]);
+
+        $query = $this->appliquerTriExport($query, $filtres["tri"], $filtres["sens"]);
 
         $rows = (function () use ($query): \Generator {
             yield self::HEADERS;
@@ -274,6 +274,8 @@ final class ImportExportController
             "categorie_id" => "",
             "membre_id" => "",
             "recherche" => "",
+            "tri" => "date_transaction",
+            "sens" => "desc",
         ];
         $regles = [
             "du" => "date",
@@ -299,6 +301,19 @@ final class ImportExportController
                 continue;
             }
             $filtres[$champ] = $valeur;
+        }
+
+        $triBrut = $_GET["tri"] ?? "date_transaction";
+        $sensBrut = $_GET["sens"] ?? "desc";
+        if (!is_string($triBrut) || !in_array($triBrut, ["date_transaction", "montant", "type", "description", "categorie", "enveloppe", "membre"], true)) {
+            $erreurs[] = "Le tri demandé est invalide.";
+        } else {
+            $filtres["tri"] = $triBrut;
+        }
+        if (!is_string($sensBrut) || !in_array($sensBrut, ["asc", "desc"], true)) {
+            $erreurs[] = "Le sens du tri est invalide.";
+        } else {
+            $filtres["sens"] = $sensBrut;
         }
 
         if ($filtres["du"] !== "" && $filtres["au"] !== "" && $filtres["du"] > $filtres["au"]) {
@@ -337,6 +352,39 @@ final class ImportExportController
         }
 
         return $filtres;
+    }
+
+    private function appliquerTriExport(Builder $query, string $tri, string $sens): Builder
+    {
+        $direction = $sens === "asc" ? "asc" : "desc";
+
+        switch ($tri) {
+            case "montant":
+                $query->orderBy("transactions.montant", $direction);
+                break;
+            case "type":
+                $query->orderBy("transactions.type", $direction);
+                break;
+            case "description":
+                $query->orderBy("transactions.description", $direction);
+                break;
+            case "categorie":
+                $query->orderBy("categories.nom", $direction);
+                break;
+            case "enveloppe":
+                $query->orderBy("enveloppes.nom", $direction);
+                break;
+            case "membre":
+                $query->leftJoin("membres", "transactions.membre_id", "=", "membres.id")
+                    ->leftJoin("users", "membres.user_id", "=", "users.id")
+                    ->orderBy("users.nom", $direction);
+                break;
+            default:
+                $query->orderBy("transactions.date_transaction", $direction);
+                break;
+        }
+
+        return $query->orderBy("transactions.id", $direction);
     }
 
     private function requeteExport(int $foyerId, array $filtres): Builder

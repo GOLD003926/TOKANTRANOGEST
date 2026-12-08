@@ -7,7 +7,7 @@
         </div>
     </div>
 
-    <form method="get" action="/admin/users" class="card card-compact filters-card" style="padding:0.85rem 1rem;">
+    <form method="get" action="/admin/users" class="card card-compact filters-card" style="padding:0.85rem 1rem;" data-live-search>
         <div class="filters-grid" style="grid-template-columns:minmax(150px,200px) minmax(140px,180px) minmax(200px,1fr) auto; align-items:end;">
             <div class="field">
                 <label for="role">Rôle</label>

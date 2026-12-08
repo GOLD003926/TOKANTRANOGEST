@@ -2,7 +2,7 @@
 
 return [
     'name'     => 'Tokantranogest',
-    'debug'    => true,
+    'debug'    => false,
     'timezone' => 'Indian/Antananarivo',
 
     'session' => [

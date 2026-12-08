@@ -75,8 +75,22 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 
 - Listes paginées pour les transactions, enveloppes, demandes et membres
 - Filtres : période, type (entrée ou sortie), enveloppe, catégorie, membre, statut
+- Tri par colonne côté serveur (date, montant, type, description, catégorie, enveloppe), avec indicateur de sens et conservation du tri dans la pagination et l'export
+- Recherche textuelle avec un court délai de déclenchement (debounce) pour éviter les requêtes à chaque frappe
 - Export des listes au format CSV
 - Import de transactions depuis un fichier CSV, avec validation des lignes
+
+### Tableau de bord
+
+- Indicateurs du foyer sur une période choisie : mois courant, mois précédent, 30 derniers jours ou plage personnalisée
+- Période conservée dans l'URL et validée côté serveur
+- Graphique en barres des entrées et sorties, avec tableau de valeurs accessible et état vide
+
+### Profil et sécurité
+
+- Page de profil en lecture seule, modification du nom et de l'email, changement de mot de passe avec vérification de l'ancien
+- Aucun champ de rôle ou de permission n'est accepté depuis le formulaire de profil
+- Protection contre le double envoi des formulaires et retour visuel pendant la soumission
 
 ### Gestion des formulaires
 
@@ -84,6 +98,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 - Affichage des erreurs et conservation des valeurs saisies
 - Protection CSRF sur les formulaires
 - Messages de confirmation (flash messages)
+- Fil d'Ariane sur les écrans de détail et de formulaire
 
 ### Gestion des rôles, des accès et des menus
 
@@ -159,6 +174,8 @@ Tables principales prévues :
 
 La base SQLite est un simple fichier, ce qui facilite l'installation et le déploiement.
 
+Les transactions utilisent une suppression logique : une transaction supprimée reste en base avec une date `deleted_at`, n'apparaît plus dans les listes, les exports et les soldes, et peut être restaurée ou supprimée définitivement depuis la corbeille réservée aux administrateurs. Les autres entités conservent leur règle de suppression actuelle (blocage, cascade ou désactivation des comptes avec historique).
+
 ---
 
 ## Installation
@@ -177,6 +194,14 @@ php -S localhost:8000 -t public
 `--fresh` recrée la base et supprime toutes les données locales. La commande de démonstration est facultative; elle crée un foyer complet avec un parent principal, un co-parent, un ado et un enfant, ainsi que des données financières et alimentaires. Le mot de passe commun des quatre comptes de démonstration est `demo1234`; leurs adresses email sont affichées par le script. Le compte admin plateforme est créé par la migration : `admin@tokantranogest.local` / `admin123` (à modifier avant tout déploiement).
 
 La base se trouve dans `database/database.sqlite` et est régénérable; elle n'est pas versionnée.
+
+---
+
+## Documentation complémentaire
+
+- `docs/note-recherche.md` : sources et justifications des choix techniques
+- `docs/maquettes.md` : croquis des écrans principaux
+- `Flightphp-Avancement-20261208.md` : suivi d'avancement du projet
 
 ---
 

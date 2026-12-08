@@ -36,6 +36,7 @@ if (is_array($user) && isset($user["nom"])) {
                 <div class="user-chip-panel" id="user-chip-panel">
                     <p class="user-chip-name"><?= h($user["nom"]) ?></p>
                     <p class="user-chip-role"><?= h($user["role_libelle"]) ?></p>
+                    <a class="btn btn-light btn-sm btn-block" href="/profil" style="margin-bottom:0.5rem; text-align:center;">Mon profil</a>
                     <form method="post" action="/logout" class="logout-form">
                         <?= csrf_field() ?>
                         <button type="submit" class="btn btn-light btn-sm btn-block">Se déconnecter</button>
@@ -47,6 +48,12 @@ if (is_array($user) && isset($user["nom"])) {
         <main id="contenu" class="page-content">
             <div class="content-container">
                 <?php require BASE_PATH . "/app/Views/partials/flash.php"; ?>
+                <?php
+                $breadcrumb = breadcrumb_items();
+                if ($breadcrumb !== []) {
+                    require BASE_PATH . "/app/Views/partials/breadcrumb.php";
+                }
+                ?>
                 <?= $content ?>
             </div>
         </main>

@@ -1,3 +1,30 @@
+<?php
+$tri = $filtres["tri"] ?? "date_transaction";
+$sens = $filtres["sens"] ?? "desc";
+$lienTri = static function (string $colonne) use ($filtres, $tri, $sens): string {
+    $nouveauSens = ($tri === $colonne && $sens === "asc") ? "desc" : "asc";
+    $query = array_filter(
+        array_merge($filtres, ["tri" => $colonne, "sens" => $nouveauSens]),
+        static fn(string $valeur): bool => $valeur !== "",
+    );
+
+    return "/transactions?" . http_build_query($query);
+};
+$indicateurTri = static function (string $colonne) use ($tri, $sens): string {
+    if ($tri !== $colonne) {
+        return "";
+    }
+
+    return $sens === "asc" ? " ▲" : " ▼";
+};
+$ariaTri = static function (string $colonne) use ($tri, $sens): string {
+    if ($tri !== $colonne) {
+        return "none";
+    }
+
+    return $sens === "asc" ? "ascending" : "descending";
+};
+?>
 <div class="page-screen">
     <div class="page-header">
         <div>
@@ -23,7 +50,9 @@
         </div>
     </div>
 
-    <form method="get" action="/transactions" class="card card-compact filters-card" style="padding:0.85rem 1rem;">
+    <form method="get" action="/transactions" class="card card-compact filters-card" style="padding:0.85rem 1rem;" data-live-search>
+        <input type="hidden" name="tri" value="<?= h($tri) ?>">
+        <input type="hidden" name="sens" value="<?= h($sens) ?>">
         <div class="filters-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:0.6rem 0.75rem;">
             <?php if ($vue === "semaine"): ?>
                 <input type="hidden" name="vue" value="semaine">
@@ -129,12 +158,12 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Type</th>
-                            <th>Description</th>
-                            <th>Catégorie</th>
-                            <th>Destination</th>
-                            <th class="table-num">Montant</th>
+                            <th aria-sort="<?= $ariaTri("date_transaction") ?>"><a class="table-sort" href="<?= h($lienTri("date_transaction")) ?>">Date<?= $indicateurTri("date_transaction") ?></a></th>
+                            <th aria-sort="<?= $ariaTri("type") ?>"><a class="table-sort" href="<?= h($lienTri("type")) ?>">Type<?= $indicateurTri("type") ?></a></th>
+                            <th aria-sort="<?= $ariaTri("description") ?>"><a class="table-sort" href="<?= h($lienTri("description")) ?>">Description<?= $indicateurTri("description") ?></a></th>
+                            <th aria-sort="<?= $ariaTri("categorie") ?>"><a class="table-sort" href="<?= h($lienTri("categorie")) ?>">Catégorie<?= $indicateurTri("categorie") ?></a></th>
+                            <th aria-sort="<?= $ariaTri("enveloppe") ?>"><a class="table-sort" href="<?= h($lienTri("enveloppe")) ?>">Destination<?= $indicateurTri("enveloppe") ?></a></th>
+                            <th class="table-num" aria-sort="<?= $ariaTri("montant") ?>"><a class="table-sort" href="<?= h($lienTri("montant")) ?>">Montant<?= $indicateurTri("montant") ?></a></th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -154,6 +183,7 @@
                                 <td class="table-num"><strong><?= h(number_format((float) $transaction->montant, 2, ",", " ")) ?></strong></td>
                                 <td class="table-actions">
                                     <div class="table-actions-cell">
+                                        <a class="table-link" href="/transactions/<?= (int) $transaction->id ?>">Voir</a>
                                         <?php if (!$isAdo && can("transactions", "modifier")): ?>
                                             <a class="table-link" href="/transactions/<?= (int) $transaction->id ?>/edit">Modifier</a>
                                         <?php endif; ?>
@@ -162,9 +192,6 @@
                                                 <?= csrf_field() ?>
                                                 <button type="submit" class="btn btn-light btn-sm">Supprimer</button>
                                             </form>
-                                        <?php endif; ?>
-                                        <?php if ($isAdo || (!can("transactions", "modifier") && !can("transactions", "supprimer"))): ?>
-                                            <span class="muted">—</span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
