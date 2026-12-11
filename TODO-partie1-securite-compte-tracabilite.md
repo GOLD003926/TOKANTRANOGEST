@@ -20,14 +20,16 @@ Le suivi `Flightphp-Avancement-20261208.md` documente les équivalences retenues
 
 La boîte simulée est `storage/mail/outbox.log` (hors du répertoire public et ignorée par Git). Le lien place le jeton dans le fragment pour qu’il n’apparaisse pas dans les journaux d’accès HTTP. Le test local vérifie le flux complet et le navigateur Chromium confirme le transfert du jeton du fragment vers le champ caché.
 
-## 2. Vérification de l’adresse e-mail — absente
+## 2. Vérification de l’adresse e-mail — implémenté, tests locaux passés
 
-- [ ] Ajouter au schéma le suivi de vérification de l’adresse et les données de jeton nécessaires.
-- [ ] Envoyer un lien de vérification à l’inscription et permettre son renvoi.
-- [ ] Définir puis appliquer les accès autorisés avant vérification.
-- [ ] Pour un changement d’adresse, conserver l’adresse actuelle jusqu’à la vérification de la nouvelle.
-- [ ] Ajouter des contrôles côté serveur contre les jetons expirés, réutilisés ou associés à une autre adresse.
-- [ ] Tester l’inscription, le renvoi du lien, les accès avant vérification et le changement d’adresse.
+- [x] Ajouter au schéma le suivi de vérification de l’adresse et les données de jeton nécessaires.
+- [x] Envoyer un lien de vérification à l’inscription et permettre son renvoi.
+- [x] Définir puis appliquer les accès autorisés avant vérification.
+- [x] Pour un changement d’adresse, conserver l’adresse actuelle jusqu’à la vérification de la nouvelle.
+- [x] Ajouter des contrôles côté serveur contre les jetons expirés, réutilisés ou associés à une autre adresse.
+- [x] Tester l’inscription, le renvoi du lien, les accès avant vérification et le changement d’adresse.
+
+Colonnes `users.email_verified_at` et `users.pending_email`, table `email_verification_tokens` (adresse visée, empreinte SHA-256, expiration, usage unique). Même boîte simulée que la réinitialisation (`storage/mail/outbox.log`), lien à 24 heures et trois envois par heure et par compte. Avant vérification, seuls `/verifier-email`, le profil et la déconnexion restent accessibles; le reste est redirigé. La mise à niveau d’une base existante se fait par `php database/migrate-email-verification.php --verify-existing`, sans perte de données.
 
 ## 3. Journal des actions sensibles — absent
 
@@ -55,6 +57,11 @@ Les demandes d’argent sont l’équivalent retenu des commandes. Leur statut c
 - [x] Un jeton déjà utilisé est refusé (test local).
 - [x] Une demande avec une adresse inconnue affiche le même message qu’une adresse connue (test local).
 - [x] Des demandes rapprochées déclenchent la limite prévue (test local).
+- [x] Un jeton de vérification d’adresse expiré est refusé (test local).
+- [x] Un jeton de vérification déjà utilisé est refusé (test local).
+- [x] Le renvoi d’un lien de vérification est limité à trois envois par heure (test local).
+- [x] Une adresse en attente de vérification ne peut pas être reprise par un autre compte (test local).
+- [x] Un compte non vérifié est redirigé vers `/verifier-email` sur les pages du foyer (test local).
 - [ ] Un compte non administrateur ne peut pas consulter le journal (403).
 - [ ] Un changement de statut non autorisé est refusé côté serveur.
 - [ ] Ajouter les résultats constatés et les autres tests effectués au suivi d’avancement après exécution.

@@ -22,6 +22,7 @@
                     <label for="email">Adresse e-mail</label>
                     <input type="email" id="email" name="email" maxlength="150" value="<?= h(old("email", $profil->email)) ?>" required>
                     <?= error_tag("email") ?>
+                    <small class="muted">Une nouvelle adresse ne remplace l’actuelle qu’après confirmation par lien.</small>
                 </div>
 
                 <p class="muted" style="font-size:0.85rem; margin-top:0.5rem;">Le rôle est géré par l'administrateur et ne peut pas être modifié ici.</p>

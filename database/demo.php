@@ -82,6 +82,7 @@ $foyer = $db->transaction(function () use ($comptes, $motDePasse, $roles): Foyer
             "password" => password_hash($motDePasse, PASSWORD_DEFAULT),
             "role_id" => $roles[$roleCode],
             "actif" => true,
+            "email_verified_at" => date("Y-m-d H:i:s"),
         ]);
         $membres[$roleCode] = Membre::query()->create([
             "user_id" => $utilisateur->id,

@@ -101,6 +101,8 @@ function breadcrumb_items(): array
         "edit" => "Modifier",
         "import" => "Import / export",
         "mot-de-passe" => "Changer le mot de passe",
+        "verifier-email" => "Vérifier mon adresse",
+        "verification-email" => "Vérification de l'adresse",
         "setup" => "Configuration",
     ];
 

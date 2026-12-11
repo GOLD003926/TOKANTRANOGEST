@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Illuminate\Database\Capsule\Manager as Capsule;
-use RuntimeException;
 
 final class PasswordResetService
 {
@@ -34,14 +33,17 @@ final class PasswordResetService
             $dateLimite,
             $jeton,
         ): bool {
-            PasswordResetToken::query()
-                ->where("expires_at", "<=", $dateCreation)
-                ->delete();
-
+            // Le quota se calcule avant le nettoyage : une ligne expirée reste une demande.
             $nombreDemandes = PasswordResetToken::query()
                 ->where("user_id", $user->id)
                 ->where("created_at", ">=", $dateLimite)
                 ->count();
+
+            // Purge des jetons plus anciens que la durée de validité : ils sont expirés
+            // et n'influencent jamais le quota d'une heure.
+            PasswordResetToken::query()
+                ->where("created_at", "<=", $dateLimite)
+                ->delete();
 
             if ($nombreDemandes >= self::MAX_DEMANDES_PAR_HEURE) {
                 return false;
@@ -64,7 +66,11 @@ final class PasswordResetService
         });
 
         if ($envoye) {
-            self::simulerEnvoi($user->email, $jeton);
+            MailService::envoyer(
+                $user->email,
+                "Réinitialisation du mot de passe",
+                MailService::lien("/reinitialiser-mot-de-passe", $jeton),
+            );
         }
     }
 
@@ -126,31 +132,5 @@ final class PasswordResetService
 
             return true;
         });
-    }
-
-    /** Envoi local de démonstration; le fichier reste hors du répertoire public. */
-    private static function simulerEnvoi(string $email, string $jeton): void
-    {
-        $repertoire = BASE_PATH . "/storage/mail";
-        if (!is_dir($repertoire) && !mkdir($repertoire, 0700, true) && !is_dir($repertoire)) {
-            throw new RuntimeException("Impossible de créer la boîte e-mail locale.");
-        }
-
-        $message = [
-            "date" => (new \DateTimeImmutable())->format(DATE_ATOM),
-            "destinataire" => $email,
-            "sujet" => "Réinitialisation du mot de passe",
-            // Le fragment n'est pas envoyé au serveur ni ajouté à ses journaux d'accès.
-            "lien" => rtrim((string) (\Flight::get("config")["base_url"] ?? "http://localhost:8000"), "/")
-                . "/reinitialiser-mot-de-passe#token=" . rawurlencode($jeton),
-        ];
-        $ligne = json_encode($message, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
-        $fichier = $repertoire . "/outbox.log";
-
-        if (file_put_contents($fichier, $ligne, FILE_APPEND | LOCK_EX) === false) {
-            throw new RuntimeException("Impossible d'écrire dans la boîte e-mail locale.");
-        }
-
-        chmod($fichier, 0600);
     }
 }

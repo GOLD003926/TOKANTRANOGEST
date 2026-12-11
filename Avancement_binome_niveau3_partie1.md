@@ -37,7 +37,7 @@
 | #   | Étape                                              | Statut  | Date de fin |
 | --- | -------------------------------------------------- | ------- | ----------- |
 | 1   | Mot de passe oublié                                | Terminé | 11 Dec 2026 |
-| 2   | Vérification de l'adresse e-mail                   | À faire | …           |
+| 2   | Vérification de l'adresse e-mail                   | Terminé | 11 Dec 2026 |
 | 3   | Journal des actions sensibles                      | À faire | …           |
 | 4   | Historique des changements de statut des commandes | À faire | …           |
 | 5   | Tests de sécurité de la partie 1                   | À faire | …           |
@@ -75,16 +75,16 @@ Après changement du mot de passe, il est consommé et ne peut pas être réutil
 
 | Fonction                                                            | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 | ------------------------------------------------------------------- | ---- | ---- | -------------------------------------- |
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ]  | …    | …                                      |
-| Lien de vérification envoyé à l'inscription                         | [ ]  | …    | …                                      |
-| Renvoi possible du lien                                             | [ ]  | …    | …                                      |
-| Accès limité tant que l'adresse n'est pas vérifiée                  | [ ]  | …    | …                                      |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ]  | …    | …                                      |
-| Ancienne adresse conservée jusqu'à la confirmation                  | [ ]  | …    | …                                      |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x]  | 11 Dec 2026 | ETU 1 |
+| Lien de vérification envoyé à l'inscription                         | [x]  | 11 Dec 2026 | ETU 1 |
+| Renvoi possible du lien                                             | [x]  | 11 Dec 2026 | ETU 1 |
+| Accès limité tant que l'adresse n'est pas vérifiée                  | [x]  | 11 Dec 2026 | ETU 1 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x]  | 11 Dec 2026 | ETU 1 |
+| Ancienne adresse conservée jusqu'à la confirmation                  | [x]  | 11 Dec 2026 | ETU 1 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+Tant que l'adresse n'est pas confirmée, seuls la page `/verifier-email` (renvoi du lien), le profil et le changement de mot de passe restent accessibles; le reste du foyer est redirigé vers la page de vérification. Le profil reste ouvert pour permettre de corriger une adresse mal saisie, sans donner accès aux données financières du foyer. Le lien de vérification fonctionne aussi depuis un navigateur non connecté, car il prouve la possession de l'adresse.
 
 ---
 
@@ -133,10 +133,14 @@ Après changement du mot de passe, il est consommé et ne peut pas être réutil
 | Jeton de réinitialisation déjà utilisé                | Refusé                                   | OK — test HTTP local |
 | Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | OK — test HTTP local |
 | Plusieurs demandes rapprochées                        | Limite appliquée                         | OK — 3 liens/heure, test HTTP local |
+| Jeton de vérification d'adresse expiré                | Refusé avec un message clair             | OK — test HTTP local |
+| Jeton de vérification déjà utilisé                    | Refusé                                   | OK — test HTTP local |
+| Accès au foyer avec une adresse non vérifiée          | Redirection vers `/verifier-email`       | OK — tableau de bord, membres et autres pages bloqués |
+| Adresse en attente reprise par un autre compte        | Refusée à l'inscription et à la modification | OK — test HTTP local |
 | Accès au journal avec un compte non administrateur    | Refus (403)                              | …                 |
 | Changement de statut non autorisé par un utilisateur  | Refus                                    | …                 |
 
-**Autres tests réalisés :** ETU 1 a vérifié le flux HTTP complet demande → nouveau mot de passe → connexion; le transfert du jeton depuis le fragment a aussi été vérifié dans Chromium.
+**Autres tests réalisés :** ETU 1 a vérifié le flux HTTP complet demande → nouveau mot de passe → connexion; le transfert du jeton depuis le fragment a aussi été vérifié dans Chromium. Pour la vérification d'adresse, ETU 1 a testé l'inscription et la redirection vers la page d'attente, la confirmation depuis un navigateur non connecté, l'accès au tableau de bord après confirmation, le renvoi limité à trois liens par heure, le changement d'adresse par le profil et par la fiche membre, ainsi que la conservation de l'ancienne adresse jusqu'à confirmation; la confirmation croisée depuis la session d'un autre compte ne débloque que le compte concerné.
 
 ---
 
@@ -158,6 +162,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 | ----- | ------------- | ----------------------- | ---------------------- | ----------------------------------- |
 | Étape 1 | Assistant IA de code | Aide ciblée à la conception et à l’ajout d’un parcours sécurisé de réinitialisation du mot de passe, en respectant l’architecture existante | Vérifications PHP, migration additive, tests HTTP (expiration, usage unique, adresse inconnue, quota), test Chromium du fragment | Aide intégrée et vérifiée localement sous la responsabilité d’ETU 1; résultats consignés dans ce suivi |
+| Étape 2 | Assistant IA de code | Aide ciblée à l’ajout de la vérification d’adresse : jeton haché à usage unique, blocage des accès avant confirmation, changement d’adresse en attente et migration additive de la base existante | Vérifications PHP, migration sans perte de données, tests HTTP (inscription, confirmation, renvoi, quota, jeton expiré ou réutilisé, adresse en attente), connexions de contrôle des comptes existants | Aide intégrée et vérifiée localement sous la responsabilité d’ETU 1; règle d’accès et durée de validité choisies et documentées dans ce suivi |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -172,6 +177,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 | ---- | ----- | ------- | ------------- | -------- |
 | 11 Dec 2026 | Non mesurée | Implémentation et tests locaux du mot de passe oublié par ETU 1; mise à jour du suivi et du README. | Étapes 2 à 6. | Aucun blocage technique. |
+| 11 Dec 2026 | Non mesurée | Vérification de l'adresse e-mail par ETU 1 : schéma, envoi et renvoi du lien, blocage des accès, changement d'adresse en attente, migration additive de la base locale, tests HTTP et mise à jour du suivi. | Étape 3 (journal des actions sensibles) et suivantes. | Aucun blocage; les comptes existants ont été marqués vérifiés sans perte de données. |
 
 ---
 

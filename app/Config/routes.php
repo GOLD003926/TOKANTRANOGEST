@@ -6,6 +6,7 @@ use App\Controllers\CategorieController;
 use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
 use App\Controllers\DemandeArgentController;
+use App\Controllers\EmailVerificationController;
 use App\Controllers\EnveloppeController;
 use App\Controllers\FoyerController;
 use App\Controllers\GoutController;
@@ -18,6 +19,7 @@ use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Middleware\PermissionMiddleware;
 use App\Middleware\RoleMiddleware;
+use App\Middleware\VerifiedEmailMiddleware;
 use App\Services\AuthService;
 
 Flight::route("GET /", function () {
@@ -38,6 +40,26 @@ Flight::group(
         Flight::route("POST /register", [AuthController::class, "register"]);
     },
     [new GuestMiddleware(), new CsrfMiddleware()],
+);
+
+// Lien de vérification d'adresse : utilisable connecté ou depuis un autre navigateur
+Flight::group(
+    "",
+    function () {
+        Flight::route("GET /verification-email", [EmailVerificationController::class, "show"]);
+        Flight::route("POST /verification-email", [EmailVerificationController::class, "confirmer"]);
+    },
+    [new CsrfMiddleware()],
+);
+
+// Compte non vérifié : page d'attente et renvoi du lien
+Flight::group(
+    "",
+    function () {
+        Flight::route("GET /verifier-email", [EmailVerificationController::class, "attente"]);
+        Flight::route("POST /verifier-email/renvoyer", [EmailVerificationController::class, "renvoyer"]);
+    },
+    [new AuthMiddleware(), new CsrfMiddleware()],
 );
 
 // Pages réservées aux utilisateurs connectés
@@ -493,5 +515,5 @@ Flight::group(
             ],
         );
     },
-    [new AuthMiddleware(), new CsrfMiddleware()],
+    [new AuthMiddleware(), new CsrfMiddleware(), new VerifiedEmailMiddleware()],
 );

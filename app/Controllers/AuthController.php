@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Models\Foyer;
 use App\Services\AuthService;
+use App\Services\EmailVerificationService;
 use App\Services\FlashService;
-use App\Services\MembreService;
 use App\Services\PasswordResetService;
 use App\Services\ValidationService;
 
@@ -138,6 +137,11 @@ class AuthController
             redirect_to("/register");
         }
 
+        if (!EmailVerificationService::adresseDisponible($data["email"])) {
+            FlashService::withInput($data, ["email" => "Cette adresse e-mail est déjà utilisée."]);
+            redirect_to("/register");
+        }
+
         $user = AuthService::register([
             "nom" => trim($data["nom"]),
             "email" => $data["email"],
@@ -149,15 +153,13 @@ class AuthController
         ]);
 
         AuthService::login($user);
-        FlashService::add("success", "Compte créé. Bienvenue sur Tokantranogest.");
+        EmailVerificationService::envoyerLien($user, $user->email);
+        FlashService::add(
+            "success",
+            "Compte créé. Vérifiez votre adresse e-mail pour activer votre foyer.",
+        );
 
-        $foyerId = (int) (AuthService::user()["foyer_id"] ?? 0);
-        $foyer = Foyer::findOrFail($foyerId);
-        if (!MembreService::estComplet($foyer)) {
-            redirect_to("/foyer/setup");
-        }
-
-        redirect_to("/dashboard");
+        redirect_to("/verifier-email");
     }
 
     public function logout(): void

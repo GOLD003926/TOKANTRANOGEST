@@ -8,6 +8,7 @@ use App\Exceptions\ForbiddenException;
 use App\Models\Foyer;
 use App\Models\Membre;
 use App\Services\AuthService;
+use App\Services\EmailVerificationService;
 use App\Services\FlashService;
 use App\Services\MembreService;
 use App\Services\ValidationService;
@@ -125,9 +126,22 @@ final class MembreController
             redirect_to("/membres/{$membre->id}/edit");
         }
 
-        Capsule::connection()->transaction(function () use ($membre, $data): void {
+        if (!EmailVerificationService::adresseDisponible($data["email"], (int) $membre->user_id)) {
+            FlashService::withInput(
+                $data,
+                ["email" => "Cette adresse e-mail est déjà utilisée ou en attente de vérification."],
+            );
+            redirect_to("/membres/{$membre->id}/edit");
+        }
+
+        $emailChange = mb_strtolower((string) $membre->user->email) !== $data["email"];
+
+        Capsule::connection()->transaction(function () use ($membre, $data, $emailChange): void {
             $membre->user->nom = trim($data["nom"]);
-            $membre->user->email = $data["email"];
+            if ($emailChange) {
+                // L'ancienne adresse reste active jusqu'à la confirmation de la nouvelle.
+                $membre->user->pending_email = $data["email"];
+            }
             if ($data["password"] !== "") {
                 $membre->user->password = password_hash($data["password"], PASSWORD_DEFAULT);
             }
@@ -137,7 +151,15 @@ final class MembreController
             $membre->save();
         });
 
-        FlashService::add("success", "Les informations du membre ont été mises à jour.");
+        if ($emailChange) {
+            EmailVerificationService::envoyerLien($membre->user, $data["email"]);
+            FlashService::add(
+                "success",
+                "Les informations du membre ont été mises à jour. Un lien de vérification a été envoyé à la nouvelle adresse.",
+            );
+        } else {
+            FlashService::add("success", "Les informations du membre ont été mises à jour.");
+        }
         redirect_to("/membres");
     }
 
@@ -201,14 +223,26 @@ final class MembreController
             redirect_to($urlErreur);
         }
 
+        if (!EmailVerificationService::adresseDisponible($data["email"])) {
+            FlashService::withInput(
+                $data,
+                ["email" => "Cette adresse e-mail est déjà utilisée ou en attente de vérification."],
+            );
+            redirect_to($urlErreur);
+        }
+
         try {
-            MembreService::creer($foyer, $data, $data["role"]);
+            $membre = MembreService::creer($foyer, $data, $data["role"]);
         } catch (DomainException $exception) {
             FlashService::withInput($data, ["role" => $exception->getMessage()]);
             redirect_to($urlErreur);
         }
 
-        FlashService::add("success", "Le compte du membre a été créé.");
+        EmailVerificationService::envoyerLien($membre->user, $data["email"]);
+        FlashService::add(
+            "success",
+            "Le compte du membre a été créé. Un lien de vérification a été envoyé à son adresse.",
+        );
         if ($configuration) {
             $foyer = Foyer::query()->findOrFail($foyer->id);
             redirect_to(MembreService::estComplet($foyer) ? "/dashboard" : "/foyer/setup");

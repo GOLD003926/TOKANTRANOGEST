@@ -11,20 +11,33 @@ CREATE TABLE roles (
 );
 
 CREATE TABLE users (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom         TEXT NOT NULL,
-    email       TEXT NOT NULL UNIQUE,
-    password    TEXT NOT NULL,          -- hash généré par password_hash()
-    role_id     INTEGER NOT NULL REFERENCES roles(id),
-    actif       INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom               TEXT NOT NULL,
+    email             TEXT NOT NULL UNIQUE,
+    pending_email     TEXT,                   -- nouvelle adresse en attente de vérification
+    password          TEXT NOT NULL,          -- hash généré par password_hash()
+    role_id           INTEGER NOT NULL REFERENCES roles(id),
+    actif             INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
+    email_verified_at DATETIME,               -- NULL tant que l'adresse n'est pas confirmée
+    created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Jetons de réinitialisation : empreinte uniquement, à usage unique et à durée limitée
 CREATE TABLE password_reset_tokens (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash  TEXT NOT NULL UNIQUE,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at  DATETIME NOT NULL,
+    used_at     DATETIME
+);
+
+-- Jetons de vérification d'adresse : l'adresse visée est conservée avec le jeton
+CREATE TABLE email_verification_tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email       TEXT NOT NULL,
     token_hash  TEXT NOT NULL UNIQUE,
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at  DATETIME NOT NULL,
@@ -199,6 +212,7 @@ GROUP BY m.id;
 
 CREATE INDEX idx_users_role          ON users(role_id);
 CREATE INDEX idx_password_reset_user_created ON password_reset_tokens(user_id, created_at);
+CREATE INDEX idx_email_verif_user_created  ON email_verification_tokens(user_id, created_at);
 CREATE INDEX idx_membres_foyer       ON membres(foyer_id);
 CREATE INDEX idx_menu_parent         ON menu(parent_id, ordre);
 CREATE INDEX idx_trans_foyer_date    ON transactions(foyer_id, date_transaction);

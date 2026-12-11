@@ -89,6 +89,7 @@ try {
             "password" => password_hash($admin["password"], PASSWORD_DEFAULT),
             "role_id" => $roleId,
             "actif" => 1,
+            "email_verified_at" => date("Y-m-d H:i:s"),
         ]);
     });
 } catch (Throwable $e) {

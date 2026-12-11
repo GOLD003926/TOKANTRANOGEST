@@ -126,6 +126,8 @@ final class AuthService
             "id" => $user->id,
             "nom" => $user->nom,
             "email" => $user->email,
+            "email_verified_at" => $user->email_verified_at,
+            "pending_email" => $user->pending_email,
             "role" => $user->role->code,
             "role_libelle" => $user->role->libelle,
             "foyer_id" => $user->membre?->foyer_id,

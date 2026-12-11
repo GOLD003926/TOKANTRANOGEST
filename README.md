@@ -201,6 +201,14 @@ La demande est accessible depuis le lien « Mot de passe oublié ? » sur la pag
 
 Pour une base existante, appliquer l'ajout de table sans perdre ses données avec `php database/migrate-password-reset.php`. Une nouvelle base créée avec `php database/migrate.php --fresh` inclut déjà cette table; attention, `--fresh` efface toutes les données locales.
 
+### Vérification de l'adresse e-mail
+
+Un compte créé par l'inscription ou par un parent reçoit un lien de vérification (même boîte simulée `storage/mail/outbox.log`, valable 24 heures, empreinte SHA-256 stockée, renvoi limité à trois fois par heure). Tant que l'adresse n'est pas confirmée, seuls la page `/verifier-email`, le profil et la déconnexion restent accessibles; le reste du foyer est bloqué. Le lien ouvre `/verification-email`, qui poste le jeton placé dans le fragment.
+
+Le changement d'adresse (profil personnel ou fiche membre) ne remplace pas l'adresse actuelle : la nouvelle est conservée dans `pending_email` et reçoit un lien de vérification. Elle devient l'adresse du compte après confirmation. Les comptes créés par `migrate.php`, `demo.php` et les jeux de données importés sont considérés comme déjà vérifiés.
+
+Pour une base existante, exécuter `php database/migrate-email-verification.php --verify-existing` : la mise à niveau conserve les données et marque les comptes actuels comme vérifiés. Sans l'option, seules les colonnes et la table sont ajoutées.
+
 ---
 
 ## Documentation complémentaire

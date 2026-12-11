@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Models\User;
 use App\Services\AuthService;
+use App\Services\EmailVerificationService;
 use App\Services\FlashService;
 use App\Services\ValidationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -43,17 +44,36 @@ final class ProfilController
             "email" => "required|email|max:150|unique:users,email," . $user->id,
         ]);
 
+        if ($errors === [] && !EmailVerificationService::adresseDisponible($data["email"], (int) $user->id)) {
+            $errors["email"] = "Cette adresse e-mail est déjà utilisée ou en attente de vérification.";
+        }
+
         if ($errors !== []) {
             FlashService::withInput($data, $errors);
             redirect_to("/profil/edit");
         }
 
         $user->nom = trim($data["nom"]);
-        $user->email = $data["email"];
+        $emailChange = mb_strtolower((string) $user->email) !== $data["email"];
+
+        if (!$emailChange) {
+            $user->save();
+            AuthService::refresh();
+            FlashService::add("success", "Votre profil a été mis à jour.");
+            redirect_to("/profil");
+        }
+
+        // L'adresse actuelle reste active jusqu'à la confirmation de la nouvelle.
+        $user->pending_email = $data["email"];
         $user->save();
 
+        EmailVerificationService::envoyerLien($user, $data["email"]);
         AuthService::refresh();
-        FlashService::add("success", "Votre profil a été mis à jour.");
+        FlashService::add(
+            "info",
+            "Un lien de vérification a été envoyé à " . $data["email"]
+            . ". L'adresse actuelle reste utilisée jusqu'à la confirmation.",
+        );
         redirect_to("/profil");
     }
 

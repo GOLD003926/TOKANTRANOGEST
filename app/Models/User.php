@@ -10,7 +10,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class User extends Model
 {
-    protected $fillable = ["nom", "email", "password", "role_id", "actif"];
+    protected $fillable = [
+        "nom",
+        "email",
+        "pending_email",
+        "password",
+        "role_id",
+        "actif",
+        "email_verified_at",
+    ];
 
     protected $hidden = ["password"];
 
