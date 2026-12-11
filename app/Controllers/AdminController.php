@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Exceptions\ForbiddenException;
+use App\Models\AuditLog;
 use App\Models\Foyer;
 use App\Models\Membre;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\AuthService;
 use App\Services\FlashService;
 use App\Services\ValidationService;
@@ -129,11 +131,69 @@ final class AdminController
         ]);
     }
 
+    public function journal(): void
+    {
+        $this->verifierAdmin();
+        $actions = AuditService::libellesActions();
+        [$filtres, $erreursFiltres] = $this->filtresJournal(array_keys($actions));
+        $erreurs = $erreursFiltres;
+        $page = $this->page($erreurs);
+
+        $query = AuditLog::query();
+        if ($filtres["action"] !== "") {
+            $query->where("action", $filtres["action"]);
+        }
+        if ($filtres["utilisateur_id"] !== "") {
+            $query->where("user_id", (int) $filtres["utilisateur_id"]);
+        }
+        if ($filtres["du"] !== "") {
+            $query->where("created_at", ">=", $filtres["du"] . " 00:00:00");
+        }
+        if ($filtres["au"] !== "") {
+            $query->where("created_at", "<=", $filtres["au"] . " 23:59:59");
+        }
+
+        $total = (clone $query)->count();
+        $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $lastPage);
+        $evenements = $query
+            ->orderByDesc("created_at")
+            ->orderByDesc("id")
+            ->offset(($page - 1) * self::PAGE_SIZE)
+            ->limit(self::PAGE_SIZE)
+            ->get();
+
+        view("admin/journal", [
+            "title" => "Journal des actions sensibles",
+            "evenements" => $evenements,
+            "actions" => $actions,
+            "utilisateurs" => User::query()->orderBy("nom")->orderBy("id")->get(),
+            "filtres" => $filtres,
+            "erreurs" => $erreurs,
+            "pagination" => $this->pagination(
+                $page,
+                $lastPage,
+                "/admin/journal",
+                array_filter($filtres, static fn(string $value): bool => $value !== ""),
+            ),
+        ]);
+    }
+
     public function restaurerTransaction(string $id): void
     {
         $this->verifierAdmin();
         $transaction = $this->transactionSupprimee($id);
-        $transaction->restore();
+
+        Capsule::connection()->transaction(static function () use ($transaction): void {
+            $transaction->restore();
+
+            AuditService::enregistrer(
+                AuditService::RESTAURATION_TRANSACTION,
+                "transactions",
+                (int) $transaction->id,
+                "Restauration depuis la corbeille",
+            );
+        });
 
         FlashService::add("success", "La transaction a été restaurée.");
         redirect_to("/admin/corbeille");
@@ -143,7 +203,20 @@ final class AdminController
     {
         $this->verifierAdmin();
         $transaction = $this->transactionSupprimee($id);
-        $transaction->forceDelete();
+        $identifiant = (int) $transaction->id;
+        $details = "Suppression définitive : " . $transaction->type . " "
+            . number_format((float) $transaction->montant, 2, ",", " ");
+
+        Capsule::connection()->transaction(static function () use ($transaction, $identifiant, $details): void {
+            $transaction->forceDelete();
+
+            AuditService::enregistrer(
+                AuditService::SUPPRESSION_DEFINITIVE_TRANSACTION,
+                "transactions",
+                $identifiant,
+                $details,
+            );
+        });
 
         FlashService::add("success", "La transaction a été supprimée définitivement.");
         redirect_to("/admin/corbeille");
@@ -165,6 +238,13 @@ final class AdminController
                 if ($userIds !== []) {
                     User::query()->whereIn("id", $userIds)->delete();
                 }
+
+                AuditService::enregistrer(
+                    AuditService::SUPPRESSION_FOYER,
+                    "foyers",
+                    (int) $foyer->id,
+                    "Foyer « " . $foyer->nom . " » et " . count($userIds) . " compte(s)",
+                );
             });
         } catch (QueryException) {
             FlashService::add(
@@ -189,6 +269,16 @@ final class AdminController
         }
 
         $utilisateur->update(["actif" => !$utilisateur->actif]);
+
+        AuditService::enregistrer(
+            $utilisateur->actif
+                ? AuditService::ACTIVATION_COMPTE
+                : AuditService::DESACTIVATION_COMPTE,
+            "users",
+            (int) $utilisateur->id,
+            "Compte de " . $utilisateur->nom,
+        );
+
         FlashService::add(
             "success",
             $utilisateur->actif
@@ -230,6 +320,67 @@ final class AdminController
         }
 
         return Transaction::onlyTrashed()->findOrFail((int) $id);
+    }
+
+    /** @param array<int, string> $actions
+     *  @return array{0: array<string, string>, 1: array<int, string>}
+     */
+    private function filtresJournal(array $actions): array
+    {
+        $filtres = ["action" => "", "utilisateur_id" => "", "du" => "", "au" => ""];
+        $erreurs = [];
+
+        $action = $_GET["action"] ?? "";
+        if (!is_string($action)) {
+            $erreurs[] = "Le filtre d'action est invalide.";
+        } else {
+            $action = trim($action);
+            if ($action !== "" && !in_array($action, $actions, true)) {
+                $erreurs[] = "Le filtre d'action est invalide.";
+            } else {
+                $filtres["action"] = $action;
+            }
+        }
+
+        $utilisateur = $_GET["utilisateur_id"] ?? "";
+        if (!is_string($utilisateur)) {
+            $erreurs[] = "Le filtre d'utilisateur est invalide.";
+        } else {
+            $utilisateur = trim($utilisateur);
+            if ($utilisateur !== ""
+                && (ValidationService::validate(["id" => $utilisateur], ["id" => "integer|between:1,1000000000"]) !== []
+                    || !User::query()->whereKey((int) $utilisateur)->exists())
+            ) {
+                $erreurs[] = "Le filtre d'utilisateur est invalide.";
+            } else {
+                $filtres["utilisateur_id"] = $utilisateur;
+            }
+        }
+
+        foreach (["du" => "date de début", "au" => "date de fin"] as $champ => $libelle) {
+            $valeur = $_GET[$champ] ?? "";
+            if (!is_string($valeur)) {
+                $erreurs[] = "Le filtre de {$libelle} est invalide.";
+                continue;
+            }
+
+            $valeur = trim($valeur);
+            if ($valeur === "") {
+                continue;
+            }
+            if (ValidationService::validate([$champ => $valeur], [$champ => "date"]) !== []) {
+                $erreurs[] = "Le filtre de {$libelle} est invalide.";
+                continue;
+            }
+
+            $filtres[$champ] = $valeur;
+        }
+
+        if ($filtres["du"] !== "" && $filtres["au"] !== "" && $filtres["du"] > $filtres["au"]) {
+            $erreurs[] = "La date de début doit précéder la date de fin.";
+        }
+
+        return [$filtres, $erreurs];
     }
 
     /** @param array<int, string> $codesRole

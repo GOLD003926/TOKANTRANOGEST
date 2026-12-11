@@ -106,6 +106,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 - Contrôle d'accès aux pages (routes protégées par rôle)
 - Contrôle d'accès aux actions (créer, modifier, supprimer, valider)
 - Page 403 en cas d'accès refusé
+- Journal des actions sensibles et historique des statuts de demandes d'argent
 
 ---
 
@@ -151,6 +152,7 @@ La vérification est faite à deux endroits :
 | Fonctionnalité                           | Admin | Parent principal | Co-parent | Ado | Enfant |
 | ---------------------------------------- | :---: | :--------------: | :-------: | :-: | :----: |
 | Gérer les foyers et comptes              |  Oui  |       Non        |    Non    | Non |  Non   |
+| Consulter le journal des actions         |  Oui  |       Non        |    Non    | Non |  Non   |
 | Consulter le foyer et les membres        |  Non  |       Oui        |    Oui    | Non |  Non   |
 | Configurer le foyer et gérer les membres |  Non  |       Oui        |    Non    | Non |  Non   |
 | Revenus, dépenses, enveloppes            |  Non  |       Oui        |    Oui    | Non |  Non   |
@@ -170,7 +172,7 @@ Cette matrice pourra être ajustée au cours du développement.
 
 Tables principales prévues :
 
-`users`, `roles`, `foyers`, `membres`, `menu`, `menu_role`, `permissions`, `enveloppes`, `transactions`, `categories`, `demandes_argent`, `gouts`, `liste_courses`
+`users`, `roles`, `foyers`, `membres`, `menu`, `menu_role`, `permissions`, `enveloppes`, `transactions`, `categories`, `demandes_argent`, `demande_statut_historique`, `gouts`, `liste_courses`, `audit_logs`
 
 La base SQLite est un simple fichier, ce qui facilite l'installation et le déploiement.
 
@@ -208,6 +210,17 @@ Un compte créé par l'inscription ou par un parent reçoit un lien de vérifica
 Le changement d'adresse (profil personnel ou fiche membre) ne remplace pas l'adresse actuelle : la nouvelle est conservée dans `pending_email` et reçoit un lien de vérification. Elle devient l'adresse du compte après confirmation. Les comptes créés par `migrate.php`, `demo.php` et les jeux de données importés sont considérés comme déjà vérifiés.
 
 Pour une base existante, exécuter `php database/migrate-email-verification.php --verify-existing` : la mise à niveau conserve les données et marque les comptes actuels comme vérifiés. Sans l'option, seules les colonnes et la table sont ajoutées.
+
+### Traçabilité
+
+Deux mécanismes complètent le suivi des actions :
+
+- `audit_logs` journalise les actions sensibles : échecs de connexion (adresse inconnue, mot de passe erroné, compte désactivé), suppression, restauration ou suppression définitive d'une transaction, suppression d'un membre ou d'un foyer, désactivation et réactivation d'un compte. Le nom et l'adresse de l'auteur sont recopiés au moment de l'action, ce qui garde les entrées lisibles même après la suppression du compte. Aucun mot de passe, hash ou jeton n'y est jamais écrit.
+- `demande_statut_historique` enregistre la création d'une demande d'argent puis chaque changement de statut, avec l'auteur, le commentaire et la date. Une demande déjà traitée ne peut plus changer de statut.
+
+Le journal est consultable par l'admin plateforme depuis `/admin/journal`, avec des filtres par action, auteur et période.
+
+Pour une base existante, appliquer ces ajouts sans perdre les données avec `php database/migrate-tracabilite.php` : la commande crée les tables et index manquants, ajoute l'entrée de menu et la permission du journal, puis complète l'historique des demandes déjà en base. Elle est sans effet si tout est déjà présent. Une nouvelle base créée avec `php database/migrate.php --fresh` inclut déjà ces tables; attention, `--fresh` efface toutes les données locales.
 
 ---
 

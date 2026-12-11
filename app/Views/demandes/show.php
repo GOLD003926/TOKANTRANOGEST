@@ -58,6 +58,36 @@
                 </div>
             </div>
 
+            <div class="card card-compact" style="padding:1rem 1.1rem; margin-top:1rem;">
+                <p style="margin:0 0 0.75rem; font-weight:600;">Historique du statut</p>
+                <?php if ($demande->historique->isEmpty()): ?>
+                    <p class="muted" style="margin:0;">Aucun événement enregistré pour cette demande.</p>
+                <?php else: ?>
+                    <ol class="timeline" style="margin:0; padding-left:1.2rem;">
+                        <?php foreach ($demande->historique as $evenement): ?>
+                            <li style="margin-bottom:0.6rem;">
+                                <?php if ($evenement->ancien_statut === null): ?>
+                                    Demande créée avec le statut
+                                    <span class="badge <?= "badge-" . $evenement->nouveau_statut ?>"><?= h($statuts[$evenement->nouveau_statut] ?? $evenement->nouveau_statut) ?></span>
+                                <?php else: ?>
+                                    Statut modifié de
+                                    <span class="badge <?= "badge-" . $evenement->ancien_statut ?>"><?= h($statuts[$evenement->ancien_statut] ?? $evenement->ancien_statut) ?></span>
+                                    vers
+                                    <span class="badge <?= "badge-" . $evenement->nouveau_statut ?>"><?= h($statuts[$evenement->nouveau_statut] ?? $evenement->nouveau_statut) ?></span>
+                                <?php endif; ?>
+                                <span class="muted" style="font-size:0.85rem;">
+                                    le <?= h($evenement->created_at?->format("d/m/Y H:i") ?? "—") ?>
+                                    par <?= h($evenement->utilisateur?->nom ?? "ancien compte") ?>
+                                </span>
+                                <?php if ($evenement->commentaire !== null && $evenement->commentaire !== ""): ?>
+                                    <br><span class="muted" style="font-size:0.88rem;">« <?= h($evenement->commentaire) ?> »</span>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php endif; ?>
+            </div>
+
             <?php if ($isParent && $demande->statut === "en_attente" && can("demandes", "valider")): ?>
                 <div class="card card-compact" style="padding:1rem 1.1rem; margin-top:1rem;">
                     <p style="margin:0 0 0.75rem; font-weight:600;">Traiter la demande</p>

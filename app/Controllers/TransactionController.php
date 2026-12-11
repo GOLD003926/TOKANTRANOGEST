@@ -9,6 +9,7 @@ use App\Models\Categorie;
 use App\Models\Enveloppe;
 use App\Models\Membre;
 use App\Models\Transaction;
+use App\Services\AuditService;
 use App\Services\AuthService;
 use App\Services\FlashService;
 use App\Services\ValidationService;
@@ -259,7 +260,19 @@ final class TransactionController
     {
         $this->verifierRoleParent();
         $transaction = $this->transactionDuFoyer($id);
-        $transaction->delete();
+
+        Capsule::connection()->transaction(static function () use ($transaction): void {
+            $transaction->delete();
+
+            AuditService::enregistrer(
+                AuditService::SUPPRESSION_TRANSACTION,
+                "transactions",
+                (int) $transaction->id,
+                "Suppression logique (corbeille) : "
+                    . $transaction->type . " "
+                    . number_format((float) $transaction->montant, 2, ",", " "),
+            );
+        });
 
         FlashService::add("success", "La transaction a été déplacée dans la corbeille.");
         redirect_to("/transactions");

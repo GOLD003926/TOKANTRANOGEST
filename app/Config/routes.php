@@ -144,6 +144,17 @@ Flight::group(
         Flight::group(
             "",
             function () {
+                Flight::route("GET /admin/journal", [AdminController::class, "journal"]);
+            },
+            [
+                new RoleMiddleware(["admin"]),
+                new PermissionMiddleware("journal", "voir"),
+            ],
+        );
+
+        Flight::group(
+            "",
+            function () {
                 Flight::route("GET /foyer", [FoyerController::class, "index"]);
             },
             [

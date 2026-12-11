@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Exceptions\ForbiddenException;
 use App\Models\Foyer;
 use App\Models\Membre;
+use App\Services\AuditService;
 use App\Services\AuthService;
 use App\Services\EmailVerificationService;
 use App\Services\FlashService;
@@ -176,6 +177,13 @@ final class MembreController
         $membre->user->actif = false;
         $membre->user->save();
 
+        AuditService::enregistrer(
+            AuditService::DESACTIVATION_MEMBRE,
+            "membres",
+            (int) $membre->id,
+            "Compte de " . $membre->user->nom . " désactivé",
+        );
+
         FlashService::add("success", "Le compte du membre a été désactivé.");
         redirect_to("/membres");
     }
@@ -184,7 +192,19 @@ final class MembreController
     {
         $membre = $this->membreDuFoyer($id);
         $this->verifierMembreModifiable($membre);
+        $nom = (string) ($membre->user?->nom ?? "Membre");
         $desactive = MembreService::supprimerOuDesactiver($membre);
+
+        AuditService::enregistrer(
+            $desactive
+                ? AuditService::DESACTIVATION_MEMBRE
+                : AuditService::SUPPRESSION_MEMBRE,
+            "membres",
+            (int) $membre->id,
+            $desactive
+                ? "Compte de " . $nom . " désactivé (historique conservé)"
+                : "Membre " . $nom . " supprimé",
+        );
 
         FlashService::add(
             "success",

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Models\User;
+use App\Services\AuditService;
 use App\Services\AuthService;
 use App\Services\EmailVerificationService;
 use App\Services\FlashService;
@@ -35,6 +37,12 @@ class AuthController
         $result = AuthService::attempt($data["email"], $data["password"]);
 
         if ($result !== AuthService::OK) {
+            $utilisateur = User::query()->where("email", $data["email"])->first();
+            AuditService::echecConnexion(
+                $data["email"],
+                $utilisateur,
+                $result === AuthService::INACTIVE ? "Compte désactivé" : null,
+            );
             FlashService::withInput($data, []);
             FlashService::add("error", $result === AuthService::INACTIVE ? "Ce compte est désactivé." : "Email ou mot de passe incorrect.");
             redirect_to("/login");

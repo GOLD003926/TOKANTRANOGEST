@@ -183,12 +183,19 @@ final class DemandeArgentController
         }
 
         $foyerId = $this->foyerId();
-        DemandeArgent::query()->create([
-            "foyer_id" => $foyerId,
-            "membre_id" => $this->membreId($foyerId),
-            "montant" => (float) $data["montant"],
-            "motif" => $data["motif"],
-        ]);
+        $membreId = $this->membreId($foyerId);
+        $auteurId = AuthService::id();
+        if ($auteurId === null) {
+            throw new ModelNotFoundException();
+        }
+
+        DemandeArgentService::creer(
+            $foyerId,
+            $membreId,
+            (float) $data["montant"],
+            $data["motif"],
+            $auteurId,
+        );
 
         FlashService::add("success", "Votre demande a été envoyée à vos parents.");
         redirect_to("/demandes");
@@ -307,7 +314,7 @@ final class DemandeArgentController
         }
 
         $demande = DemandeArgent::query()
-            ->with(["membre.user", "traiteur", "transaction"])
+            ->with(["membre.user", "traiteur", "transaction", "historique.utilisateur"])
             ->where("foyer_id", $this->foyerId())
             ->whereHas("membre", function (Builder $query): void {
                 $query->where("foyer_id", $this->foyerId());

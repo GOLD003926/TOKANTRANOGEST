@@ -38,7 +38,8 @@ INSERT INTO menu (parent_id, libelle, url, icone, ordre) VALUES
     (NULL, 'Goûts',             '/gouts',        'heart',    7),
     (NULL, 'Foyers',            '/admin/foyers', 'building', 8),
     (NULL, 'Utilisateurs',      '/admin/users',  'user',     9),
-    (NULL, 'Corbeille',         '/admin/corbeille', 'list',  10);
+    (NULL, 'Corbeille',         '/admin/corbeille', 'list',  10),
+    (NULL, 'Journal',           '/admin/journal', 'journal', 11);
 
 INSERT INTO menu (parent_id, libelle, url, icone, ordre) VALUES
     ((SELECT id FROM menu WHERE libelle = 'Finances'), 'Enveloppes',      '/enveloppes',          'folder',   1),
@@ -54,6 +55,7 @@ WITH mr(role, menu) AS (VALUES
     ('admin', 'Foyers'),
     ('admin', 'Utilisateurs'),
     ('admin', 'Corbeille'),
+    ('admin', 'Journal'),
 
     ('parent_principal', 'Tableau de bord'),
     ('parent_principal', 'Foyer'),
@@ -107,6 +109,7 @@ WITH p(role, ressource, action) AS (VALUES
     ('admin', 'foyers',  'supprimer'),
     ('admin', 'transactions', 'voir'),
     ('admin', 'transactions', 'supprimer'),
+    ('admin', 'journal',      'voir'),
 
     ('parent_principal', 'foyers',        'voir'),
     ('parent_principal', 'foyers',        'modifier'),

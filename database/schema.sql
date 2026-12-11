@@ -33,6 +33,20 @@ CREATE TABLE password_reset_tokens (
     used_at     DATETIME
 );
 
+-- Journal des actions sensibles : aucune donnée secrète (mot de passe, jeton)
+CREATE TABLE audit_logs (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    acteur_nom    TEXT,               -- copie du nom au moment de l'action
+    acteur_email  TEXT,               -- copie de l'adresse, y compris pour un échec de connexion
+    action        TEXT NOT NULL,      -- connexion_echec, suppression_transaction, ...
+    cible_type    TEXT,               -- users, foyers, transactions, membres
+    cible_id      INTEGER,
+    details       TEXT,               -- métadonnées courtes, sans secret
+    ip            TEXT,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Jetons de vérification d'adresse : l'adresse visée est conservée avec le jeton
 CREATE TABLE email_verification_tokens (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -153,6 +167,17 @@ CREATE TABLE demandes_argent (
     updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Une ligne par changement de statut : création puis acceptation ou refus
+CREATE TABLE demande_statut_historique (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    demande_id     INTEGER NOT NULL REFERENCES demandes_argent(id) ON DELETE CASCADE,
+    ancien_statut  TEXT,               -- NULL à la création de la demande
+    nouveau_statut TEXT NOT NULL CHECK (nouveau_statut IN ('en_attente', 'accepte', 'refuse')),
+    user_id        INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    commentaire    TEXT,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================
 -- Alimentation
 -- ============================================================
@@ -220,4 +245,8 @@ CREATE INDEX idx_trans_enveloppe     ON transactions(enveloppe_id);
 CREATE INDEX idx_trans_membre        ON transactions(membre_id);
 CREATE INDEX idx_trans_supprimees    ON transactions(deleted_at);
 CREATE INDEX idx_demandes_statut     ON demandes_argent(foyer_id, statut);
+CREATE INDEX idx_hist_demande        ON demande_statut_historique(demande_id, created_at);
+CREATE INDEX idx_audit_created       ON audit_logs(created_at);
+CREATE INDEX idx_audit_action        ON audit_logs(action, created_at);
+CREATE INDEX idx_audit_user          ON audit_logs(user_id, created_at);
 CREATE INDEX idx_courses_semaine     ON liste_courses(foyer_id, semaine_debut);
