@@ -19,8 +19,11 @@
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="<?= h($action) ?>" data-transaction-form data-stepper novalidate>
+            <form method="post" action="<?= h($action) ?>" data-transaction-form data-stepper data-offline-form novalidate>
                 <?= csrf_field() ?>
+                <?php if ($transaction === null): ?>
+                    <?= soumission_field("/transactions") ?>
+                <?php endif; ?>
 
                 <div class="form-stepper" aria-label="Étapes">
                     <button type="button" class="form-stepper-btn is-active" data-stepper-btn><span class="step-index">1</span><span>Détails</span></button>

@@ -12,7 +12,7 @@ if (is_array($user) && isset($user["nom"])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= h(current_langue()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,10 +21,24 @@ if (is_array($user) && isset($user["nom"])) {
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="app-body">
+    <div
+        id="offline-banner"
+        class="offline-banner"
+        role="status"
+        aria-live="polite"
+        hidden
+        data-message-offline="<?= h(t("offline.banner")) ?>"
+        data-message-failed="<?= h(t("offline.failed")) ?>"
+        data-message-online="<?= h(t("offline.back_online")) ?>"
+        data-message-sending="<?= h(t("offline.sending")) ?>"
+    >
+        <span id="offline-message"><?= h(t("offline.banner")) ?></span>
+        <button type="button" class="btn btn-light btn-sm" id="offline-retry" hidden><?= h(t("offline.retry")) ?></button>
+    </div>
     <div class="app-shell">
-        <a class="brand-home" href="/dashboard" aria-label="Accueil Tokantranogest">
+        <a class="brand-home" href="/dashboard" aria-label="<?= h(t("app.home")) ?>">
             <img src="/images/logo-maison-numerique.svg" alt="" class="brand-home-logo" width="38" height="38">
-            <span class="brand-home-name">Tokantranogest</span>
+            <span class="brand-home-name"><?= h(t("app.name")) ?></span>
         </a>
 
         <?php if ($user !== null): ?>
@@ -36,10 +50,10 @@ if (is_array($user) && isset($user["nom"])) {
                 <div class="user-chip-panel" id="user-chip-panel">
                     <p class="user-chip-name"><?= h($user["nom"]) ?></p>
                     <p class="user-chip-role"><?= h($user["role_libelle"]) ?></p>
-                    <a class="btn btn-light btn-sm btn-block" href="/profil" style="margin-bottom:0.5rem; text-align:center;">Mon profil</a>
+                    <a class="btn btn-light btn-sm btn-block" href="/profil" style="margin-bottom:0.5rem; text-align:center;"><?= h(t("common.profile")) ?></a>
                     <form method="post" action="/logout" class="logout-form">
                         <?= csrf_field() ?>
-                        <button type="submit" class="btn btn-light btn-sm btn-block">Se déconnecter</button>
+                        <button type="submit" class="btn btn-light btn-sm btn-block"><?= h(t("common.logout")) ?></button>
                     </form>
                 </div>
             </div>

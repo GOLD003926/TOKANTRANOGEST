@@ -13,16 +13,28 @@
     </div>
 
     <form method="get" action="/enveloppes" class="card card-compact filters-card" style="padding:0.75rem 1rem;" data-live-search>
-        <div class="filters-grid" style="grid-template-columns:minmax(180px,320px) auto; align-items:end;">
+        <div class="filters-grid" style="grid-template-columns:minmax(180px,320px) minmax(180px,240px) auto; align-items:end;">
             <div class="field">
                 <label for="recherche">Nom</label>
                 <input type="search" id="recherche" name="recherche" maxlength="100" value="<?= h($filtres["recherche"] ?? "") ?>" placeholder="Rechercher une enveloppe...">
+            </div>
+            <div class="field">
+                <label for="alerte">Alerte</label>
+                <select id="alerte" name="alerte">
+                    <option value="">Toutes les enveloppes</option>
+                    <option value="solde_bas" <?= ($filtres["alerte"] ?? "") === "solde_bas" ? "selected" : "" ?>>Solde bas</option>
+                </select>
             </div>
             <div class="filters-actions">
                 <button type="submit" class="btn btn-light btn-sm">Filtrer</button>
                 <a class="btn btn-light btn-sm" href="/enveloppes">Effacer</a>
             </div>
         </div>
+        <?php if (($filtres["alerte"] ?? "") === "solde_bas"): ?>
+            <p class="muted" style="margin:0.6rem 0 0; font-size:0.85rem;">
+                Enveloppes dont le solde est négatif ou inférieur ou égal à 20 % du budget prévu.
+            </p>
+        <?php endif; ?>
     </form>
 
     <?php if ($enveloppes->isEmpty()): ?>

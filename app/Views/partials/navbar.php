@@ -51,7 +51,7 @@ $renderIcon = static function (?string $name): string {
 };
 ?>
 <?php if ($menu !== []): ?>
-<nav class="app-dock" aria-label="Navigation principale">
+<nav class="app-dock" aria-label="<?= h(t("common.main_navigation")) ?>">
     <div class="dock-inner">
         <?php foreach ($menu as $item): ?>
             <?php if ($item["enfants"] !== []): ?>

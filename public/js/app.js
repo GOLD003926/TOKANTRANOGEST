@@ -247,4 +247,129 @@
             }, 0);
         });
     });
+
+    // ------------------------------------------------------------
+    // Perte de connexion : bandeau, conservation des saisies, nouvel essai
+    // ------------------------------------------------------------
+    const offlineBanner = document.getElementById("offline-banner");
+    const offlineMessage = document.getElementById("offline-message");
+    const offlineRetry = document.getElementById("offline-retry");
+    let derniereSoumission = null;
+
+    const messagesReseau = offlineBanner
+        ? {
+            offline: offlineBanner.dataset.messageOffline || "Vous êtes hors ligne.",
+            failed: offlineBanner.dataset.messageFailed || "L'envoi a échoué.",
+            online: offlineBanner.dataset.messageOnline || "Connexion rétablie.",
+            sending: offlineBanner.dataset.messageSending || "Envoi en cours…",
+        }
+        : null;
+
+    const afficherBandeau = (message, avecNouvelEssai) => {
+        if (!offlineBanner || !offlineMessage) return;
+        offlineMessage.textContent = message;
+        offlineBanner.hidden = false;
+        if (offlineRetry) offlineRetry.hidden = !avecNouvelEssai;
+    };
+
+    const masquerBandeau = () => {
+        if (!offlineBanner) return;
+        offlineBanner.hidden = true;
+        if (offlineRetry) offlineRetry.hidden = true;
+    };
+
+    const majEtatReseau = () => {
+        const enLigne = navigator.onLine;
+        document.body.classList.toggle("is-offline", !enLigne);
+
+        if (!enLigne) {
+            afficherBandeau(messagesReseau ? messagesReseau.offline : "", derniereSoumission !== null);
+        } else if (derniereSoumission !== null) {
+            afficherBandeau(messagesReseau ? messagesReseau.online : "", true);
+        } else {
+            masquerBandeau();
+        }
+    };
+
+    const restaurerApresEnvoi = (form, bouton, libelleInitial) => {
+        delete form.dataset.envoiEnCours;
+        form.removeAttribute("aria-busy");
+        if (bouton) {
+            bouton.disabled = false;
+            bouton.removeAttribute("aria-busy");
+            if (libelleInitial !== null) bouton.textContent = libelleInitial;
+        }
+    };
+
+    const envoyerFormulaire = async (form, donnees) => {
+        if (form.dataset.envoiEnCours === "1") return;
+
+        const bouton = form.querySelector('button[type="submit"], input[type="submit"]');
+        const libelleInitial = bouton ? bouton.textContent : null;
+        form.dataset.envoiEnCours = "1";
+        form.setAttribute("aria-busy", "true");
+        if (bouton) {
+            bouton.disabled = true;
+            bouton.setAttribute("aria-busy", "true");
+            bouton.textContent = messagesReseau ? messagesReseau.sending : "Envoi…";
+        }
+
+        try {
+            const reponse = await fetch(form.action || window.location.href, {
+                method: "POST",
+                body: donnees,
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                redirect: "follow",
+            });
+
+            if (!reponse.ok) {
+                throw new Error("Réponse HTTP " + reponse.status);
+            }
+
+            derniereSoumission = null;
+            masquerBandeau();
+            window.location.assign(reponse.url || "/dashboard");
+        } catch (erreur) {
+            derniereSoumission = { form, donnees };
+            afficherBandeau(messagesReseau ? messagesReseau.failed : "", true);
+            restaurerApresEnvoi(form, bouton, libelleInitial);
+        }
+    };
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
+        if (!form.hasAttribute("data-offline-form")) return;
+        if (form.querySelector('input[type="file"]')) return;
+        if (form.hasAttribute("data-stepper") && !form.checkValidity()) return;
+
+        event.preventDefault();
+
+        const donnees = new FormData(form);
+        if (!navigator.onLine) {
+            derniereSoumission = { form, donnees };
+            afficherBandeau(messagesReseau ? messagesReseau.offline : "", true);
+            return;
+        }
+
+        envoyerFormulaire(form, donnees);
+    }, true);
+
+    if (offlineRetry) {
+        offlineRetry.addEventListener("click", () => {
+            if (!derniereSoumission) return;
+            if (!navigator.onLine) {
+                afficherBandeau(messagesReseau ? messagesReseau.offline : "", true);
+                return;
+            }
+            const { form, donnees } = derniereSoumission;
+            envoyerFormulaire(form, donnees);
+        });
+    }
+
+    window.addEventListener("offline", majEtatReseau);
+    window.addEventListener("online", majEtatReseau);
+    majEtatReseau();
 })();

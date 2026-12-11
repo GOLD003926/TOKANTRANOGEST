@@ -3,7 +3,9 @@
 use App\Services\AuthService;
 use App\Services\CsrfService;
 use App\Services\FlashService;
+use App\Services\LangService;
 use App\Services\PermissionService;
+use App\Services\SoumissionService;
 
 /** Échappe une valeur pour l'affichage HTML. */
 function h(mixed $value): string
@@ -68,6 +70,33 @@ function csrf_field(): string
 function flash_messages(): array
 {
     return FlashService::messages();
+}
+
+/** Traduit une clé dans la langue courante. */
+function t(string $cle, array $replace = []): string
+{
+    return LangService::get($cle, $replace);
+}
+
+/** Libellé de menu traduit à partir de l'URL, avec repli sur la base. */
+function t_menu(string $url, string $repli): string
+{
+    return LangService::menu($url, $repli);
+}
+
+/** Langue active de l'utilisateur (fr ou en). */
+function current_langue(): string
+{
+    return LangService::current();
+}
+
+/**
+ * Champs cachés d'idempotence pour un formulaire de création.
+ * Le jeton est consommé côté serveur après le premier succès.
+ */
+function soumission_field(string $retour): string
+{
+    return SoumissionService::champ($retour);
 }
 
 /**

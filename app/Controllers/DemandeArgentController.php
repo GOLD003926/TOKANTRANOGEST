@@ -7,9 +7,12 @@ namespace App\Controllers;
 use App\Exceptions\ForbiddenException;
 use App\Models\DemandeArgent;
 use App\Models\Membre;
+use App\Services\AlerteService;
 use App\Services\AuthService;
 use App\Services\DemandeArgentService;
 use App\Services\FlashService;
+use App\Services\NotificationService;
+use App\Services\SoumissionService;
 use App\Services\ValidationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -30,6 +33,7 @@ final class DemandeArgentController
         $filtres = [
             "statut" => "",
             "membre_id" => "",
+            "retard" => "",
             "tri" => "created_at",
             "sens" => "desc",
         ];
@@ -78,6 +82,15 @@ final class DemandeArgentController
             }
         }
 
+        $retard = $_GET["retard"] ?? "";
+        if (!is_string($retard)
+            || ($retard !== "" && ValidationService::validate(["retard" => $retard], ["retard" => "in:1"]) !== [])
+        ) {
+            $erreursFiltres[] = "Le filtre de retard est invalide.";
+        } else {
+            $filtres["retard"] = $retard;
+        }
+
         $triBrut = $_GET["tri"] ?? "created_at";
         $sensBrut = $_GET["sens"] ?? "desc";
         if (!is_string($triBrut) || !in_array($triBrut, ["created_at", "montant", "statut", "motif"], true)) {
@@ -107,6 +120,10 @@ final class DemandeArgentController
         }
         if ($filtres["statut"] !== "") {
             $query->where("statut", $filtres["statut"]);
+        }
+        if ($filtres["retard"] === "1") {
+            $query->where("statut", "en_attente")
+                ->where("created_at", "<=", AlerteService::seuilRetard());
         }
 
         $page = max(1, (int) ($_GET["page"] ?? 1));
@@ -168,6 +185,12 @@ final class DemandeArgentController
     public function store(): void
     {
         $this->verifierRoleEnfant();
+
+        if (SoumissionService::dejaTraitee()) {
+            FlashService::add("info", t("offline.duplicate"));
+            redirect_to(SoumissionService::retour());
+        }
+
         [$data, $erreursFormat] = $this->input(["montant", "motif"]);
         $erreurs = array_merge(
             ValidationService::validate($data, [
@@ -189,13 +212,15 @@ final class DemandeArgentController
             throw new ModelNotFoundException();
         }
 
-        DemandeArgentService::creer(
+        $demande = DemandeArgentService::creer(
             $foyerId,
             $membreId,
             (float) $data["montant"],
             $data["motif"],
             $auteurId,
         );
+        SoumissionService::consommer();
+        NotificationService::demandeCreee($demande);
 
         FlashService::add("success", "Votre demande a été envoyée à vos parents.");
         redirect_to("/demandes");
@@ -245,6 +270,9 @@ final class DemandeArgentController
             FlashService::add("error", "Cette demande a déjà été traitée.");
             redirect_to("/demandes");
         }
+
+        $demande = $this->demandeDuFoyer($id);
+        NotificationService::decision($demande, $statut);
 
         FlashService::add(
             "success",

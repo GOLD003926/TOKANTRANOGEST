@@ -11,6 +11,7 @@ use App\Models\Membre;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\AlerteService;
 use App\Services\AuthService;
 use App\Services\ValidationService;
 use DateTimeImmutable;
@@ -92,6 +93,10 @@ final class DashboardController
                 ->where("foyer_id", $foyerId)
                 ->where("statut", "en_attente")
                 ->count(),
+            "alertesSoldesBas" => AlerteService::soldesBas($foyerId),
+            "alertesDemandesRetard" => AlerteService::demandesEnRetard($foyerId),
+            "seuilSoldeBas" => (int) round(AlerteService::SEUIL_SOLDE_BAS * 100),
+            "joursRetard" => AlerteService::JOURS_RETARD,
             "graphique" => $graphique["lignes"],
             "graphiqueMax" => $graphique["max"],
             "graphiqueUnite" => $graphique["unite"],

@@ -41,7 +41,7 @@ $ariaTri = static function (string $colonne) use ($tri, $sens): string {
     <form method="get" action="/demandes" class="card card-compact filters-card" style="padding:0.85rem 1rem;" data-live-search>
         <input type="hidden" name="tri" value="<?= h($tri) ?>">
         <input type="hidden" name="sens" value="<?= h($sens) ?>">
-        <div class="filters-grid" style="grid-template-columns:minmax(160px,220px) <?= $isParent ? "minmax(180px,260px) " : "" ?>auto; align-items:end;">
+        <div class="filters-grid" style="grid-template-columns:minmax(160px,220px) minmax(160px,220px) <?= $isParent ? "minmax(180px,260px) " : "" ?>auto; align-items:end;">
             <div class="field">
                 <label for="statut">Statut</label>
                 <select id="statut" name="statut">
@@ -49,6 +49,13 @@ $ariaTri = static function (string $colonne) use ($tri, $sens): string {
                     <?php foreach ($statuts as $code => $libelle): ?>
                         <option value="<?= h($code) ?>" <?= $filtres["statut"] === $code ? "selected" : "" ?>><?= h($libelle) ?></option>
                     <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="field">
+                <label for="retard">Délai</label>
+                <select id="retard" name="retard">
+                    <option value="">Toutes les demandes</option>
+                    <option value="1" <?= ($filtres["retard"] ?? "") === "1" ? "selected" : "" ?>>En retard (plus de 7 jours)</option>
                 </select>
             </div>
             <?php if ($isParent): ?>

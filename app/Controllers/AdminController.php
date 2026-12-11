@@ -111,8 +111,17 @@ final class AdminController
         $this->verifierAdmin();
         $erreurs = [];
         $page = $this->page($erreurs);
+        $depuis = trim((string) ($_GET["depuis"] ?? ""));
+        if ($depuis !== "" && ValidationService::validate(["depuis" => $depuis], ["depuis" => "date"]) !== []) {
+            $erreurs[] = "La date de suppression est invalide.";
+            $depuis = "";
+        }
+
         $query = Transaction::onlyTrashed()
             ->with(["foyer", "enveloppe", "categorie", "membre.user", "auteur"]);
+        if ($depuis !== "") {
+            $query->where("deleted_at", ">=", $depuis . " 00:00:00");
+        }
         $total = (clone $query)->count();
         $lastPage = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($page, $lastPage);
@@ -127,7 +136,13 @@ final class AdminController
             "title" => "Corbeille des transactions",
             "transactions" => $transactions,
             "erreurs" => $erreurs,
-            "pagination" => $this->pagination($page, $lastPage, "/admin/corbeille", []),
+            "filtres" => ["depuis" => $depuis],
+            "pagination" => $this->pagination(
+                $page,
+                $lastPage,
+                "/admin/corbeille",
+                $depuis === "" ? [] : ["depuis" => $depuis],
+            ),
         ]);
     }
 

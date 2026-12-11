@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Enveloppe;
+use App\Services\AlerteService;
 use App\Services\AuthService;
 use App\Services\FlashService;
 use App\Services\ValidationService;
@@ -20,11 +21,24 @@ final class EnveloppeController
     {
         $foyerId = self::foyerId();
         $recherche = trim((string) ($_GET["recherche"] ?? ""));
+        $alerte = trim((string) ($_GET["alerte"] ?? ""));
+        if (!in_array($alerte, ["", "solde_bas"], true)) {
+            $alerte = "";
+        }
         $page = max(1, (int) ($_GET["page"] ?? 1));
 
         $query = Capsule::table("v_solde_enveloppes")->where("foyer_id", $foyerId);
         if ($recherche !== "") {
             $query->where("nom", "like", "%" . $recherche . "%");
+        }
+        if ($alerte === "solde_bas") {
+            $query->where(static function ($sousRequete): void {
+                $sousRequete->where("solde", "<", 0)
+                    ->orWhere(static function ($seuil): void {
+                        $seuil->where("budget_prevu", ">", 0)
+                            ->whereRaw("solde <= budget_prevu * ?", [AlerteService::SEUIL_SOLDE_BAS]);
+                    });
+            });
         }
 
         $total = (clone $query)->count();
@@ -35,7 +49,7 @@ final class EnveloppeController
             ->limit(self::PAGE_SIZE)
             ->get();
 
-        $filtres = ["recherche" => $recherche];
+        $filtres = ["recherche" => $recherche, "alerte" => $alerte];
         view("enveloppes/index", [
             "title" => "Enveloppes",
             "enveloppes" => $enveloppes,

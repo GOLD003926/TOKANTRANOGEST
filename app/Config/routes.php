@@ -73,6 +73,8 @@ Flight::group(
         Flight::route("POST /profil", [ProfilController::class, "update"]);
         Flight::route("GET /profil/mot-de-passe", [ProfilController::class, "editPassword"]);
         Flight::route("POST /profil/mot-de-passe", [ProfilController::class, "updatePassword"]);
+        Flight::route("GET /profil/preferences", [ProfilController::class, "preferences"]);
+        Flight::route("POST /profil/preferences", [ProfilController::class, "updatePreferences"]);
 
         Flight::group(
             "",

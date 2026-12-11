@@ -33,4 +33,9 @@ class User extends Model
     {
         return $this->hasOne(Membre::class);
     }
+
+    public function preference(): HasOne
+    {
+        return $this->hasOne(UserPreference::class);
+    }
 }

@@ -19,7 +19,7 @@ final class AuthService
     /** Vérifie les identifiants et ouvre la session. */
     public static function attempt(string $email, string $password): string
     {
-        $user = User::with(["role", "membre"])
+        $user = User::with(["role", "membre", "preference"])
             ->where("email", mb_strtolower(trim($email)))
             ->first();
 
@@ -44,7 +44,7 @@ final class AuthService
     /** Ouvre la session : nouvel identifiant (anti fixation) et nouveau jeton CSRF. */
     public static function login(User $user): void
     {
-        $user->loadMissing(["role", "membre"]);
+        $user->loadMissing(["role", "membre", "preference"]);
 
         session_regenerate_id(true);
         unset($_SESSION["csrf_token"]);
@@ -64,7 +64,7 @@ final class AuthService
      */
     public static function refresh(): bool
     {
-        $user = User::with(["role", "membre"])->find(self::id());
+        $user = User::with(["role", "membre", "preference"])->find(self::id());
 
         if ($user === null || !$user->actif) {
             return false;
@@ -132,6 +132,8 @@ final class AuthService
             "role_libelle" => $user->role->libelle,
             "foyer_id" => $user->membre?->foyer_id,
             "membre_id" => $user->membre?->id,
+            "langue" => $user->preference?->langue ?? "fr",
+            "notifications" => (bool) ($user->preference?->notifications ?? true),
         ];
     }
 }

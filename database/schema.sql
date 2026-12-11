@@ -23,6 +23,16 @@ CREATE TABLE users (
     updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Langue et notifications, propres à chaque compte
+CREATE TABLE user_preferences (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    langue        TEXT NOT NULL DEFAULT 'fr' CHECK (langue IN ('fr', 'en')),
+    notifications INTEGER NOT NULL DEFAULT 1 CHECK (notifications IN (0, 1)),
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Jetons de réinitialisation : empreinte uniquement, à usage unique et à durée limitée
 CREATE TABLE password_reset_tokens (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,

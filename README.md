@@ -85,6 +85,20 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 - Indicateurs du foyer sur une période choisie : mois courant, mois précédent, 30 derniers jours ou plage personnalisée
 - Période conservée dans l'URL et validée côté serveur
 - Graphique en barres des entrées et sorties, avec tableau de valeurs accessible et état vide
+- Alertes de solde bas et de demandes en retard, avec un texte, une icône et un lien vers la liste filtrée
+
+### Corbeille et restauration
+
+- Suppression logique des transactions, restauration et suppression définitive depuis `/admin/corbeille`
+- Recherche et filtre « supprimé depuis » dans la corbeille
+- Actions de restauration et de suppression définitive écrites dans le journal
+
+### Préférences, notifications et connexion
+
+- Écran de préférences par compte : langue de l'interface (français ou anglais) et activation des notifications
+- Préférences enregistrées en base et rechargées à chaque connexion
+- Notifications simulées vers les parents à la création d'une demande et vers le membre lors de la décision
+- Bandeau hors ligne, conservation des saisies, bouton « Réessayer » et jeton anti-doublon sur les créations critiques
 
 ### Profil et sécurité
 
@@ -98,6 +112,7 @@ Le projet met l'accent sur la gestion multi-rôle : chaque membre du foyer voit 
 - Affichage des erreurs et conservation des valeurs saisies
 - Protection CSRF sur les formulaires
 - Messages de confirmation (flash messages)
+- Jeton de soumission à usage unique sur les créations critiques, pour éviter les doublons après une réponse perdue
 - Fil d'Ariane sur les écrans de détail et de formulaire
 
 ### Gestion des rôles, des accès et des menus
@@ -163,6 +178,7 @@ La vérification est faite à deux endroits :
 | Faire une demande d'argent               |  Non  |       Non        |    Non    | Oui |  Oui   |
 | Liste de courses                         |  Non  |       Oui        |    Oui    | Non |  Non   |
 | Gérer ses goûts alimentaires             |  Non  |       Oui        |    Oui    | Oui |  Oui   |
+| Gérer ses préférences personnelles       |  Oui  |       Oui        |    Oui    | Oui |  Oui   |
 
 Cette matrice pourra être ajustée au cours du développement.
 
@@ -172,11 +188,17 @@ Cette matrice pourra être ajustée au cours du développement.
 
 Tables principales prévues :
 
-`users`, `roles`, `foyers`, `membres`, `menu`, `menu_role`, `permissions`, `enveloppes`, `transactions`, `categories`, `demandes_argent`, `demande_statut_historique`, `gouts`, `liste_courses`, `audit_logs`
+`users`, `roles`, `foyers`, `membres`, `menu`, `menu_role`, `permissions`, `enveloppes`, `transactions`, `categories`, `demandes_argent`, `demande_statut_historique`, `gouts`, `liste_courses`, `audit_logs`, `password_reset_tokens`, `email_verification_tokens`, `user_preferences`
 
 La base SQLite est un simple fichier, ce qui facilite l'installation et le déploiement.
 
 Les transactions utilisent une suppression logique : une transaction supprimée reste en base avec une date `deleted_at`, n'apparaît plus dans les listes, les exports et les soldes, et peut être restaurée ou supprimée définitivement depuis la corbeille réservée aux administrateurs. Les autres entités conservent leur règle de suppression actuelle (blocage, cascade ou désactivation des comptes avec historique).
+
+### Règle de la corbeille
+
+La corbeille ne concerne que les transactions, seules entités du projet à posséder `deleted_at`. Restaurer une transaction efface uniquement sa date et ses métadonnées de suppression : aucune donnée liée n'est recréée. Si une catégorie a été supprimée entre-temps, la clé étrangère `ON DELETE SET NULL` laisse simplement la transaction sans catégorie. Une enveloppe reste non supprimable tant qu'elle possède des transactions, y compris supprimées logiquement.
+
+Aucune purge automatique n'est prévue. La corbeille reste disponible jusqu'à une décision explicite de l'administrateur, car une suppression automatique détruirait une donnée encore utile à une restauration ou à une vérification. Le journal garde la trace des suppressions.
 
 ---
 
@@ -193,7 +215,7 @@ php database/demo.php
 php -S localhost:8000 -t public
 ```
 
-`--fresh` recrée la base et supprime toutes les données locales. La commande de démonstration est facultative; elle crée un foyer complet avec un parent principal, un co-parent, un ado et un enfant, ainsi que des données financières et alimentaires. Le mot de passe commun des quatre comptes de démonstration est `demo1234`; leurs adresses email sont affichées par le script. Le compte admin plateforme est créé par la migration : `admin@tokantranogest.local` / `admin123` (à modifier avant tout déploiement).
+`--fresh` recrée la base et supprime toutes les données locales. La commande de démonstration est facultative; elle crée un foyer complet avec un parent principal, un co-parent, un ado et un enfant, ainsi que des données financières et alimentaires. Le mot de passe commun des quatre comptes de démonstration est `demo1234`; leurs adresses email sont affichées par le script. Le compte admin plateforme est créé par la migration : `admin@tokantranogest.local` / `admin123` (à modifier avant tout déploiement). Le mot de passe admin peut être choisi à la création avec la variable d'environnement `ADMIN_PASSWORD` : `ADMIN_PASSWORD='mot-de-passe-solide' php database/migrate.php --fresh`.
 
 La base se trouve dans `database/database.sqlite` et est régénérable; elle n'est pas versionnée.
 
@@ -221,6 +243,43 @@ Deux mécanismes complètent le suivi des actions :
 Le journal est consultable par l'admin plateforme depuis `/admin/journal`, avec des filtres par action, auteur et période.
 
 Pour une base existante, appliquer ces ajouts sans perdre les données avec `php database/migrate-tracabilite.php` : la commande crée les tables et index manquants, ajoute l'entrée de menu et la permission du journal, puis complète l'historique des demandes déjà en base. Elle est sans effet si tout est déjà présent. Une nouvelle base créée avec `php database/migrate.php --fresh` inclut déjà ces tables; attention, `--fresh` efface toutes les données locales.
+
+### Préférences et notifications
+
+Chaque compte dispose d'un écran `/profil/preferences` pour choisir la langue de l'interface (`fr` ou `en`) et activer ou désactiver les notifications. Les préférences sont stockées dans la table `user_preferences`, rechargées à la connexion et conservées après déconnexion, y compris depuis un autre navigateur.
+
+Les traductions portent sur les libellés principaux : navigation, tableau de bord, alertes, écran des préférences et messages courants. Les données saisies par les utilisateurs (noms, descriptions, motifs) ne sont jamais traduites. Les fichiers se trouvent dans `app/Lang/fr.php` et `app/Lang/en.php`; le helper `t()` renvoie le libellé courant. Les libellés du menu venant de la base, une correspondance par URL évite de modifier le schéma du menu.
+
+Les notifications sont simulées : un message est ajouté à `storage/mail/outbox.log` lors de la création d'une demande d'argent (destinataires : parents du foyer) et lors de sa décision (destinataire : membre concerné). La préférence de chaque destinataire est respectée. Le lien du message pointe vers le détail de la demande.
+
+Pour une base existante, exécuter `php database/migrate-preferences.php` : la commande crée uniquement la table manquante, sans toucher aux données.
+
+### Alertes du tableau de bord
+
+Deux alertes sont calculées pour les parents :
+
+- **Solde bas** : enveloppe dont le solde est négatif, ou inférieur ou égal à 20 % du budget prévu lorsque ce budget est supérieur à zéro. Le lien ouvre `/enveloppes?alerte=solde_bas`.
+- **Demande en retard** : demande encore `en_attente` depuis plus de 7 jours. La date limite est calculée en PHP dans le fuseau de l'application puis passée en paramètre à la requête. Le lien ouvre `/demandes?statut=en_attente&retard=1`.
+
+Les alertes affichent un texte, une icône et un lien, sans dépendre uniquement de la couleur.
+
+### Perte de connexion
+
+Un bandeau `role="status"` signale l'état hors ligne. Les formulaires de création d'une transaction et d'une demande d'argent portent l'attribut `data-offline-form` : leur envoi passe par `fetch`, les valeurs saisies restent dans le formulaire et un bouton « Réessayer » renvoie exactement les mêmes données. Les formulaires d'import de fichiers sont exclus de ce mécanisme.
+
+Un jeton `_soumission` à usage unique, stocké en session et consommé après le premier succès, évite qu'un nouvel essai après une réponse perdue ne crée un doublon. La portée est la session du navigateur : elle ne couvre pas un changement de navigateur en cours d'envoi.
+
+---
+
+## Fonctions non terminées et limites connues
+
+- L'envoi d'e-mail est simulé dans `storage/mail/outbox.log`; aucun serveur SMTP réel n'est configuré.
+- SQLite convient à un projet pédagogique, mais reste un fichier unique sans gestion de forte concurrence.
+- La protection anti-doublon hors ligne repose sur la session et ne couvre pas un changement de navigateur en cours d'envoi.
+- Les traductions portent sur les libellés principaux, pas sur les données saisies par les utilisateurs ni sur tous les écrans secondaires.
+- La corbeille ne concerne que les transactions; les autres entités utilisent le blocage, la cascade ou la désactivation.
+- Aucune purge automatique de la corbeille n'est prévue.
+- La base locale `database/database.sqlite` n'est plus versionnée; elle se régénère avec les scripts de migration.
 
 ---
 

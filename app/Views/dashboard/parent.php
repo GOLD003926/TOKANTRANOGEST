@@ -1,9 +1,9 @@
 <div class="page-screen">
     <div class="page-header">
         <div>
-            <p class="auth-kicker">Tableau de bord</p>
-            <h1>Bonjour, <?= h(current_user()["nom"]) ?></h1>
-            <p class="muted">Vue d'ensemble de votre foyer<?= $foyer ? " · " . h($foyer->nom) : "" ?>.</p>
+            <p class="auth-kicker"><?= h(t("dashboard.title")) ?></p>
+            <h1><?= h(t("dashboard.hello")) ?>, <?= h(current_user()["nom"]) ?></h1>
+            <p class="muted"><?= h(t("dashboard.overview")) ?><?= $foyer ? " · " . h($foyer->nom) : "" ?>.</p>
         </div>
         <div class="page-actions">
             <?php if (can("transactions", "creer")): ?><a class="btn" href="/transactions/create">Nouvelle transaction</a><?php endif; ?>
@@ -41,26 +41,73 @@
 
         <div class="dashboard-metrics">
             <section class="card dashboard-metric">
-                <p class="metric-label">Solde enveloppes</p>
+                <p class="metric-label"><?= h(t("dashboard.envelope_balance")) ?></p>
                 <p class="metric-value <?= $soldeTotalEnveloppes >= 0 ? 'is-positive' : 'is-negative' ?>"><?= h(number_format($soldeTotalEnveloppes, 2, ",", " ")) ?> <small><?= h($foyer->devise) ?></small></p>
-                <p class="metric-meta">Total disponible</p>
+                <p class="metric-meta"><?= h(t("dashboard.available_total")) ?></p>
             </section>
             <section class="card dashboard-metric">
-                <p class="metric-label">Entrées de la période</p>
+                <p class="metric-label"><?= h(t("dashboard.period_income")) ?></p>
                 <p class="metric-value is-positive"><?= h(number_format($entreesPeriode, 2, ",", " ")) ?> <small><?= h($foyer->devise) ?></small></p>
                 <p class="metric-meta"><?= h($libellePeriode) ?></p>
             </section>
             <section class="card dashboard-metric">
-                <p class="metric-label">Sorties de la période</p>
+                <p class="metric-label"><?= h(t("dashboard.period_expense")) ?></p>
                 <p class="metric-value is-negative"><?= h(number_format($sortiesPeriode, 2, ",", " ")) ?> <small><?= h($foyer->devise) ?></small></p>
                 <p class="metric-meta"><?= h($libellePeriode) ?></p>
             </section>
             <section class="card dashboard-metric">
-                <p class="metric-label">Demandes en attente</p>
+                <p class="metric-label"><?= h(t("dashboard.pending_requests")) ?></p>
                 <p class="metric-value"><?= (int) $demandesEnAttente ?></p>
-                <p class="metric-meta"><?= ((int) $demandesEnAttente > 0) ? "À traiter" : "Rien en attente" ?></p>
+                <p class="metric-meta"><?= ((int) $demandesEnAttente > 0) ? h(t("dashboard.to_process")) : h(t("dashboard.nothing_pending")) ?></p>
             </section>
         </div>
+
+        <?php
+        $nombreSoldesBas = $alertesSoldesBas->count();
+        $nombreDemandesRetard = $alertesDemandesRetard->count();
+        $nomsEnveloppes = $alertesSoldesBas->take(3)->pluck("nom")->all();
+        $detailEnveloppes = implode(", ", array_map(static fn($nom): string => (string) $nom, $nomsEnveloppes));
+        if ($nombreSoldesBas > 3) {
+            $detailEnveloppes .= "…";
+        }
+        ?>
+        <?php if ($nombreSoldesBas > 0 || $nombreDemandesRetard > 0): ?>
+            <section class="dashboard-section alerts-section" aria-labelledby="alertes-titre">
+                <div class="page-header" style="margin-bottom:0.5rem;">
+                    <div>
+                        <h2 id="alertes-titre" style="font-size:1rem; margin:0;"><?= h(t("dashboard.alerts_title")) ?></h2>
+                        <p class="muted"><?= h(t("dashboard.alerts_help")) ?></p>
+                    </div>
+                </div>
+                <div class="alert-list" role="status" aria-live="polite">
+                    <?php if ($nombreSoldesBas > 0): ?>
+                        <a class="alert-card alert-card-warning" href="/enveloppes?alerte=solde_bas">
+                            <span class="alert-card-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 9v5"/><circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none"/></svg>
+                            </span>
+                            <span class="alert-card-body">
+                                <strong><?= h(t("alerts.low_balance")) ?></strong>
+                                <span><?= h(t($nombreSoldesBas === 1 ? "alerts.low_balance_one" : "alerts.low_balance_many", ["nombre" => (string) $nombreSoldesBas, "seuil" => (string) $seuilSoldeBas])) ?></span>
+                                <?php if ($detailEnveloppes !== ""): ?><small class="alert-card-detail"><?= h($detailEnveloppes) ?></small><?php endif; ?>
+                            </span>
+                            <span class="alert-card-action"><?= h(t("alerts.open_list")) ?> →</span>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($nombreDemandesRetard > 0): ?>
+                        <a class="alert-card alert-card-info" href="/demandes?statut=en_attente&amp;retard=1">
+                            <span class="alert-card-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            </span>
+                            <span class="alert-card-body">
+                                <strong><?= h(t("alerts.late_requests")) ?></strong>
+                                <span><?= h(t($nombreDemandesRetard === 1 ? "alerts.late_requests_one" : "alerts.late_requests_many", ["nombre" => (string) $nombreDemandesRetard, "jours" => (string) $joursRetard])) ?></span>
+                            </span>
+                            <span class="alert-card-action"><?= h(t("alerts.open_list")) ?> →</span>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </section>
+        <?php endif; ?>
 
         <section class="dashboard-section">
             <div class="page-header" style="margin-bottom:0.5rem;">

@@ -11,10 +11,10 @@ return [
         'lifetime' => 1800, // expiration après 30 minutes d'inactivité
     ],
 
-    // Compte créé par migrate.php (à changer après la première connexion)
+    // Compte créé par migrate.php (mot de passe surchargeable par ADMIN_PASSWORD)
     'admin' => [
         'nom'      => 'Administrateur',
         'email'    => 'admin@tokantranogest.local',
-        'password' => 'admin123',
+        'password' => getenv('ADMIN_PASSWORD') ?: 'admin123',
     ],
 ];

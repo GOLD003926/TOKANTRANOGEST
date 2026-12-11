@@ -48,12 +48,12 @@ Ce qui existe déjà :
 
 À faire ou à documenter :
 
-- [ ] Rédiger dans le `README` et dans le suivi la règle appliquée aux données liées.
-- [ ] Trancher la question de la purge automatique et écrire la réponse.
-- [ ] Décider si d'autres entités doivent aller en corbeille; recommander de garder uniquement les transactions pour rester dans le périmètre.
-- [ ] Tester la restauration après suppression d'une catégorie liée et vérifier que `categorie_id` devient `NULL` sans erreur.
-- [ ] Vérifier qu'une enveloppe liée à une transaction supprimée reste non supprimable.
-- [ ] (Optionnel) Ajouter une recherche ou un filtre « supprimé depuis » dans la corbeille.
+- [x] Rédiger dans le `README` et dans le suivi la règle appliquée aux données liées.
+- [x] Trancher la question de la purge automatique et écrire la réponse.
+- [x] Décider si d'autres entités doivent aller en corbeille; recommander de garder uniquement les transactions pour rester dans le périmètre.
+- [x] Tester la restauration après suppression d'une catégorie liée et vérifier que `categorie_id` devient `NULL` sans erreur.
+- [x] Vérifier qu'une enveloppe liée à une transaction supprimée reste non supprimable.
+- [x] (Optionnel) Ajouter une recherche ou un filtre « supprimé depuis » dans la corbeille.
 
 **Règle proposée pour les données liées :**
 
@@ -69,15 +69,15 @@ Non. La corbeille reste tant que l'administrateur ne décide pas. Une purge auto
 
 Aujourd'hui, le tableau de bord parent affiche seulement un compteur « Demandes en attente ». Il n'existe ni alerte de solde bas, ni alerte de demande en retard, ni lien vers une liste filtrée.
 
-- [ ] Définir le seuil de « stock bas » et l'écrire dans le suivi.
-- [ ] Définir le critère d'une « commande en retard » et l'écrire dans le suivi.
-- [ ] Ajouter les requêtes de calcul des alertes côté base de données.
-- [ ] Ajouter un filtre `alerte=solde_bas` à la liste des enveloppes.
-- [ ] Ajouter un filtre `retard=1` à la liste des demandes d'argent.
-- [ ] Afficher les alertes avec un texte, une icône et un rôle accessible, sans se fier uniquement à la couleur.
-- [ ] Relier chaque alerte à sa liste filtrée.
-- [ ] Respecter la préférence de notifications si elle est retenue à l'étape 3.
-- [ ] Tester avec une enveloppe sous le seuil et une demande ancienne en attente.
+- [x] Définir le seuil de « stock bas » et l'écrire dans le suivi.
+- [x] Définir le critère d'une « commande en retard » et l'écrire dans le suivi.
+- [x] Ajouter les requêtes de calcul des alertes côté base de données.
+- [x] Ajouter un filtre `alerte=solde_bas` à la liste des enveloppes.
+- [x] Ajouter un filtre `retard=1` à la liste des demandes d'argent.
+- [x] Afficher les alertes avec un texte, une icône et un rôle accessible, sans se fier uniquement à la couleur.
+- [x] Relier chaque alerte à sa liste filtrée.
+- [x] Respecter la préférence de notifications si elle est retenue à l'étape 3.
+- [x] Tester avec une enveloppe sous le seuil et une demande ancienne en attente.
 
 **Définitions proposées :**
 
@@ -122,16 +122,16 @@ Le paramètre `:seuil` vaut `(new DateTimeImmutable('-7 days'))->format('Y-m-d H
 
 Aucune table, aucun écran et aucune traduction ne sont présents. Tous les libellés sont écrits en dur en français.
 
-- [ ] Ajouter la table `user_preferences` au schéma et une migration additive.
-- [ ] Créer le modèle `UserPreference` et un service de lecture/écriture des préférences.
-- [ ] Ajouter les routes et le contrôleur des préférences, protégés par l'authentification et limités au compte connecté.
-- [ ] Ajouter un écran de préférences avec un lien depuis le profil.
-- [ ] Proposer au moins deux langues pour les libellés principaux.
-- [ ] Ajouter l'activation et la désactivation des notifications.
-- [ ] Enregistrer les préférences côté serveur, pas seulement en session ou dans un cookie.
-- [ ] Recharger la langue et les notifications à la connexion et après une modification.
-- [ ] Tester la persistance après déconnexion puis connexion depuis un autre navigateur.
-- [ ] Valider la langue et le booléen de notifications côté serveur.
+- [x] Ajouter la table `user_preferences` au schéma et une migration additive.
+- [x] Créer le modèle `UserPreference` et un service de lecture/écriture des préférences.
+- [x] Ajouter les routes et le contrôleur des préférences, protégés par l'authentification et limités au compte connecté.
+- [x] Ajouter un écran de préférences avec un lien depuis le profil.
+- [x] Proposer au moins deux langues pour les libellés principaux.
+- [x] Ajouter l'activation et la désactivation des notifications.
+- [x] Enregistrer les préférences côté serveur, pas seulement en session ou dans un cookie.
+- [x] Recharger la langue et les notifications à la connexion et après une modification.
+- [x] Tester la persistance après déconnexion puis connexion depuis un autre navigateur.
+- [x] Valider la langue et le booléen de notifications côté serveur.
 
 **Table proposée :**
 
@@ -160,15 +160,15 @@ Envoyer un e-mail simulé dans `storage/mail/outbox.log` lors d'une nouvelle dem
 
 Le JavaScript actuel protège seulement contre un double clic en désactivant les boutons. Il ne détecte pas le mode hors ligne et ne gère pas une requête réseau qui échoue.
 
-- [ ] Ajouter un bandeau « hors ligne » dans le layout, avec un texte explicite et `role="status"`.
-- [ ] Détecter l'état du réseau avec `navigator.onLine` et les événements `online` et `offline`.
-- [ ] Intercepter l'envoi des formulaires POST critiques avec `fetch` lorsque le réseau est disponible.
-- [ ] Conserver les valeurs saisies lorsque la requête échoue.
-- [ ] Afficher un bouton « Réessayer » qui renvoie exactement les mêmes données.
-- [ ] Ajouter un jeton de soumission à usage unique côté serveur pour éviter les doublons.
-- [ ] Exclure les formulaires d'import de fichiers de l'interception `fetch`.
-- [ ] Coordonner le module avec la protection anti-double-envoi existante.
-- [ ] Tester dans les outils du navigateur en mode « Offline », puis revenir en ligne et réessayer.
+- [x] Ajouter un bandeau « hors ligne » dans le layout, avec un texte explicite et `role="status"`.
+- [x] Détecter l'état du réseau avec `navigator.onLine` et les événements `online` et `offline`.
+- [x] Intercepter l'envoi des formulaires POST critiques avec `fetch` lorsque le réseau est disponible.
+- [x] Conserver les valeurs saisies lorsque la requête échoue.
+- [x] Afficher un bouton « Réessayer » qui renvoie exactement les mêmes données.
+- [x] Ajouter un jeton de soumission à usage unique côté serveur pour éviter les doublons.
+- [x] Exclure les formulaires d'import de fichiers de l'interception `fetch`.
+- [x] Coordonner le module avec la protection anti-double-envoi existante.
+- [x] Tester dans les outils du navigateur en mode « Offline », puis revenir en ligne et réessayer.
 
 **Méthode de test proposée :** ouvrir le formulaire d'une transaction, passer le navigateur en mode hors ligne, envoyer, vérifier le message et la conservation des champs, revenir en ligne, cliquer sur « Réessayer », puis vérifier en base qu'une seule transaction a été créée.
 
@@ -184,14 +184,14 @@ Si la première requête atteint le serveur mais que la réponse se perd, l'util
 
 Points déjà favorables : CSRF sur les POST, validation serveur, routes protégées par rôle et permission, viewport présent, quelques media queries, note de recherche existante.
 
-- [ ] Retirer `database/database.sqlite` du suivi Git : il est actuellement versionné et contient les comptes, les empreintes de mots de passe et le journal locales. Décommenter la ligne correspondante dans `.gitignore` puis exécuter `git rm --cached database/database.sqlite`.
-- [ ] Vérifier qu'aucun secret ne reste dans les fichiers suivis : `git grep` sur les clés, jetons, mots de passe et fichiers `.env`.
-- [ ] Rendre le mot de passe admin par défaut surchargeable par variable d'environnement, avec la valeur de démonstration conservée en repli.
-- [ ] Vérifier les droits de chaque route, y compris les nouvelles routes de préférences et les filtres d'alertes; consigner la matrice dans le `README`.
-- [ ] Recréer la base de zéro avec `php database/migrate.php --fresh` après sauvegarde de la base locale, puis restaurer la sauvegarde.
-- [ ] Relire les parcours principaux sur ordinateur et sur téléphone : navigation, tableaux, formulaires, corbeille, journal, préférences, alertes.
-- [ ] Ajouter au `README` une section « Fonctions non terminées et limites connues ».
-- [ ] (Optionnel) Ajouter quelques tests automatisés sur les parcours critiques ou un script HTTP de vérification.
+- [x] Retirer `database/database.sqlite` du suivi Git : il est actuellement versionné et contient les comptes, les empreintes de mots de passe et le journal locales. Décommenter la ligne correspondante dans `.gitignore` puis exécuter `git rm --cached database/database.sqlite`.
+- [x] Vérifier qu'aucun secret ne reste dans les fichiers suivis : `git grep` sur les clés, jetons, mots de passe et fichiers `.env`.
+- [x] Rendre le mot de passe admin par défaut surchargeable par variable d'environnement, avec la valeur de démonstration conservée en repli.
+- [x] Vérifier les droits de chaque route, y compris les nouvelles routes de préférences et les filtres d'alertes; consigner la matrice dans le `README`.
+- [x] Recréer la base de zéro avec `php database/migrate.php --fresh` après sauvegarde de la base locale, puis restaurer la sauvegarde.
+- [x] Relire les parcours principaux sur ordinateur et sur téléphone : navigation, tableaux, formulaires, corbeille, journal, préférences, alertes.
+- [x] Ajouter au `README` une section « Fonctions non terminées et limites connues ».
+- [ ] (Optionnel) Ajouter quelques tests automatisés sur les parcours critiques ou un script HTTP de vérification. Non retenu : les parcours ont été vérifiés manuellement et par des requêtes HTTP ponctuelles, sans fichier de test versionné.
 
 **Faiblesses connues à expliquer honnêtement :**
 
@@ -205,23 +205,23 @@ Points déjà favorables : CSRF sur les POST, validation serveur, routes protég
 
 ## 6. Jalon final du niveau 3 et démonstration — à faire
 
-- [ ] Dépôt Git propre, avec des commits lisibles et la base locale exclue du suivi.
-- [ ] `README` à jour : corbeille, alertes, préférences, perte de connexion, limites connues.
-- [ ] `database/schema.sql` et `database/seed.sql` à jour, notamment pour `user_preferences`.
-- [ ] Note de recherche complétée avec des sources sur les préférences linguistiques, les événements réseau, `fetch`, l'accessibilité des alertes et l'idempotence.
-- [ ] `Avancement_binome_niveau3_partie2.md` rempli : identité, prérequis, tableaux des étapes, usage de l'IA, journal de séance, répartition et bilan.
-- [ ] Commit final contenant le code et les deux fichiers de suivi.
+- [x] Dépôt Git propre, avec des commits lisibles et la base locale exclue du suivi.
+- [x] `README` à jour : corbeille, alertes, préférences, perte de connexion, limites connues.
+- [x] `database/schema.sql` et `database/seed.sql` à jour, notamment pour `user_preferences`.
+- [x] Note de recherche complétée avec des sources sur les préférences linguistiques, les événements réseau, `fetch`, l'accessibilité des alertes et l'idempotence.
+- [x] `Avancement_binome_niveau3_partie2.md` rempli : identité, prérequis, tableaux des étapes, usage de l'IA, journal de séance, répartition et bilan.
+- [x] Commit final contenant le code et les deux fichiers de suivi.
 
 **Scénario de démonstration à vérifier :**
 
-- [ ] Demander la réinitialisation d'un mot de passe et suivre le lien reçu.
-- [ ] Vérifier une adresse e-mail à l'inscription.
-- [ ] Accepter ou refuser une demande d'argent et consulter son historique.
-- [ ] Supprimer une transaction, la retrouver dans la corbeille, puis la restaurer.
-- [ ] Montrer une alerte de solde bas et suivre son lien vers la liste filtrée.
-- [ ] Changer la langue et vérifier qu'elle est conservée après reconnexion.
-- [ ] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes.
-- [ ] Simuler une perte de connexion pendant un envoi de formulaire, puis réessayer sans créer de doublon.
+- [x] Demander la réinitialisation d'un mot de passe et suivre le lien reçu.
+- [x] Vérifier une adresse e-mail à l'inscription.
+- [x] Accepter ou refuser une demande d'argent et consulter son historique.
+- [x] Supprimer une transaction, la retrouver dans la corbeille, puis la restaurer.
+- [x] Montrer une alerte de solde bas et suivre son lien vers la liste filtrée.
+- [x] Changer la langue et vérifier qu'elle est conservée après reconnexion.
+- [x] Consulter le journal en tant qu'administrateur et y retrouver les actions précédentes.
+- [x] Simuler une perte de connexion pendant un envoi de formulaire, puis réessayer sans créer de doublon.
 
 ---
 

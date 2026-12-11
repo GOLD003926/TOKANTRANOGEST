@@ -9,8 +9,9 @@
             <a class="modal-close" href="/demandes">Fermer</a>
         </div>
         <div class="modal-body">
-            <form method="post" action="/demandes" novalidate>
+            <form method="post" action="/demandes" data-offline-form novalidate>
                 <?= csrf_field() ?>
+                <?= soumission_field("/demandes") ?>
 
                 <div class="field">
                     <label for="montant">Montant demandé</label>

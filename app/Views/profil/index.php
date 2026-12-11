@@ -7,6 +7,7 @@
         </div>
         <div class="page-actions">
             <a class="btn" href="/profil/edit">Modifier mon profil</a>
+            <a class="btn btn-light" href="/profil/preferences"><?= h(t("preferences.manage")) ?></a>
             <a class="btn btn-light" href="/profil/mot-de-passe">Changer le mot de passe</a>
         </div>
     </div>

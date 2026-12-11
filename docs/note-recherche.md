@@ -59,3 +59,37 @@ SQLite stocke la base dans un fichier unique, ce qui simplifie l'installation et
 - W3C — motif ARIA « Table » (`aria-sort`) : <https://www.w3.org/WAI/ARIA/apg/patterns/table/>
 
 **Choix retenu :** graphique en barres CSS, sans bibliothèque externe, avec un tableau de valeurs accessible en complément et un état vide si aucune donnée n'est disponible sur la période.
+
+## 8. Préférences linguistiques
+
+- MDN — `lang` sur l'élément `html` : <https://developer.mozilla.org/fr/docs/Web/HTML/Global_attributes/lang>
+- W3C — Language tags in HTML and XML : <https://www.w3.org/International/articles/language-tags/>
+- PHP — sessions : <https://www.php.net/manual/fr/book.session.php>
+
+**Choix retenu :** la langue est enregistrée en base dans `user_preferences`, puis recopiée dans la session pour éviter une requête à chaque libellé. Les fichiers `app/Lang/fr.php` et `app/Lang/en.php` contiennent les textes; l'attribut `lang` du document suit la langue active. Les données métier ne sont pas traduites.
+
+## 9. État du réseau et `fetch`
+
+- MDN — `Navigator.onLine` : <https://developer.mozilla.org/fr/docs/Web/API/Navigator/onLine>
+- MDN — événements `online` et `offline` : <https://developer.mozilla.org/fr/docs/Web/API/Window/online_event>
+- MDN — `fetch()` : <https://developer.mozilla.org/fr/docs/Web/API/Fetch_API/Using_Fetch>
+- MDN — `FormData` : <https://developer.mozilla.org/fr/docs/Web/API/FormData>
+
+**Choix retenu :** `navigator.onLine` et les événements `online`/`offline` pilotent un bandeau `role="status"`. Les formulaires critiques sont envoyés avec `fetch` et `FormData`; en cas d'échec, les données restent en mémoire et un bouton renvoie la même requête. Les champs de fichier sont exclus.
+
+## 10. Accessibilité des alertes
+
+- W3C — ARIA `status` : <https://www.w3.org/WAI/ARIA/apg/patterns/alert/>
+- WCAG 2.2 — critère 1.4.1 « Utilisation de la couleur » : <https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html>
+- WCAG 2.2 — critère 1.4.11 « Contraste des éléments non textuels » : <https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html>
+
+**Choix retenu :** chaque alerte associe un texte explicite, une icône décorative `aria-hidden` et un lien. La couleur ne porte jamais seule l'information. La zone d'alertes utilise `role="status"` et `aria-live="polite"`.
+
+## 11. Idempotence et anti-doublon
+
+- OWASP — Cross-Site Request Forgery Prevention Cheat Sheet : <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html>
+- MDN — `Window.sessionStorage` (comparaison avec la session serveur) : <https://developer.mozilla.org/fr/docs/Web/API/Window/sessionStorage>
+- PHP — `random_bytes` : <https://www.php.net/manual/fr/function.random-bytes.php>
+- PHP — sessions et verrouillage des fichiers : <https://www.php.net/manual/fr/session.examples.basic.php>
+
+**Choix retenu :** un jeton aléatoire `_soumission` est ajouté au formulaire et stocké en session. Le serveur le consomme après le premier succès. Un second envoi avec le même jeton est reconnu comme déjà traité et redirigé vers la liste, sans nouvelle écriture. La session PHP sérialise les requêtes d'un même navigateur, ce qui limite la course entre deux envois simultanés. La limite est documentée : le mécanisme ne couvre pas un changement de navigateur.

@@ -14,6 +14,19 @@
         <p class="error"><?= h($erreur) ?></p>
     <?php endforeach; ?>
 
+    <form method="get" action="/admin/corbeille" class="card card-compact filters-card" style="padding:0.75rem 1rem; margin-bottom:0.75rem;">
+        <div class="filters-grid" style="grid-template-columns:minmax(180px,240px) auto; align-items:end;">
+            <div class="field">
+                <label for="depuis">Supprimée depuis le</label>
+                <input type="date" id="depuis" name="depuis" value="<?= h($filtres["depuis"] ?? "") ?>">
+            </div>
+            <div class="filters-actions">
+                <button type="submit" class="btn btn-light btn-sm">Filtrer</button>
+                <a class="btn btn-light btn-sm" href="/admin/corbeille">Effacer</a>
+            </div>
+        </div>
+    </form>
+
     <?php if ($transactions->isEmpty()): ?>
         <div class="card"><p class="muted mb-0">La corbeille est vide.</p></div>
     <?php else: ?>

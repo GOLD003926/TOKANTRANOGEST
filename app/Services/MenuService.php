@@ -35,7 +35,7 @@ final class MenuService
             $parParent[$parentId ?? 0][] = [
                 "id" => $id,
                 "parent_id" => $parentId,
-                "libelle" => (string) $menu->libelle,
+                "libelle" => LangService::menu((string) $menu->url, (string) $menu->libelle),
                 "url" => (string) $menu->url,
                 "icone" => $menu->icone === null ? null : (string) $menu->icone,
                 "ordre" => (int) $menu->ordre,

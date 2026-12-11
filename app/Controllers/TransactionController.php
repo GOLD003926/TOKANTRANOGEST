@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Services\AuditService;
 use App\Services\AuthService;
 use App\Services\FlashService;
+use App\Services\SoumissionService;
 use App\Services\ValidationService;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Eloquent\Builder;
@@ -127,6 +128,12 @@ final class TransactionController
     public function store(): void
     {
         $this->verifierRoleCreation();
+
+        if (SoumissionService::dejaTraitee()) {
+            FlashService::add("info", t("offline.duplicate"));
+            redirect_to(SoumissionService::retour());
+        }
+
         $foyerId = self::foyerId();
         $isAdo = self::roleCode() === "ado";
         $membreId = $isAdo ? self::membreId($foyerId) : null;
@@ -164,6 +171,7 @@ final class TransactionController
             Transaction::query()->create($attributs);
         }
 
+        SoumissionService::consommer();
         FlashService::add("success", "La transaction a été créée.");
         redirect_to("/transactions");
     }

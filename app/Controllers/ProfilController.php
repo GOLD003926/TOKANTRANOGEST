@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\AuthService;
 use App\Services\EmailVerificationService;
 use App\Services\FlashService;
+use App\Services\LangService;
+use App\Services\PreferenceService;
 use App\Services\ValidationService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -110,6 +112,38 @@ final class ProfilController
         AuthService::refresh();
         FlashService::add("success", "Votre mot de passe a été modifié.");
         redirect_to("/profil");
+    }
+
+    public function preferences(): void
+    {
+        $user = $this->user();
+        $preference = PreferenceService::pourUtilisateur((int) $user->id);
+
+        view("profil/preferences", [
+            "title" => "Mes préférences",
+            "preference" => $preference,
+        ]);
+    }
+
+    public function updatePreferences(): void
+    {
+        $user = $this->user();
+        $langue = $_POST["langue"] ?? "";
+        $notifications = isset($_POST["notifications"]) && $_POST["notifications"] === "1";
+
+        if (!is_string($langue) || !in_array($langue, ["fr", "en"], true)) {
+            FlashService::withInput(["langue" => is_string($langue) ? $langue : ""], [
+                "langue" => "Choisissez une langue valide.",
+            ]);
+            redirect_to("/profil/preferences");
+        }
+
+        PreferenceService::enregistrer((int) $user->id, $langue, $notifications);
+        LangService::reset();
+        AuthService::refresh();
+
+        FlashService::add("success", t("preferences.saved"));
+        redirect_to("/profil/preferences");
     }
 
     private function user(): User
