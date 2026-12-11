@@ -2,6 +2,7 @@
 
 return [
     'name'     => 'Tokantranogest',
+    'base_url' => rtrim((string) (getenv('APP_URL') ?: 'http://localhost:8000'), '/'),
     'debug'    => false,
     'timezone' => 'Indian/Antananarivo',
 

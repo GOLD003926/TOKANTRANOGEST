@@ -8,6 +8,7 @@ use App\Models\Foyer;
 use App\Services\AuthService;
 use App\Services\FlashService;
 use App\Services\MembreService;
+use App\Services\PasswordResetService;
 use App\Services\ValidationService;
 
 class AuthController
@@ -41,6 +42,74 @@ class AuthController
         }
 
         redirect_to($this->intendedUrl());
+    }
+
+    public function showForgotPassword(): void
+    {
+        view("auth/forgot-password", ["title" => "Mot de passe oublié"], "auth");
+    }
+
+    public function requestPasswordReset(): void
+    {
+        $email = mb_strtolower(trim((string) ($_POST["email"] ?? "")));
+        $errors = ValidationService::validate(["email" => $email], ["email" => "required|email"]);
+
+        if ($errors) {
+            FlashService::withInput(["email" => $email], $errors);
+            redirect_to("/mot-de-passe-oublie");
+        }
+
+        PasswordResetService::envoyerLien($email);
+        FlashService::add(
+            "success",
+            "Si un compte correspond à cette adresse, un lien de réinitialisation va être envoyé.",
+        );
+        redirect_to("/mot-de-passe-oublie");
+    }
+
+    public function showResetPassword(): void
+    {
+        $token = $_SESSION["_password_reset_token"] ?? "";
+        unset($_SESSION["_password_reset_token"]);
+
+        if (!is_string($token)) {
+            $token = "";
+        }
+        if ($token !== "" && !PasswordResetService::jetonValide($token)) {
+            FlashService::add("error", "Ce lien est invalide ou a expiré. Demandez-en un nouveau.");
+            redirect_to("/mot-de-passe-oublie");
+        }
+
+        view("auth/reset-password", ["title" => "Nouveau mot de passe", "token" => $token], "auth");
+    }
+
+    public function resetPassword(): void
+    {
+        $token = $_POST["token"] ?? "";
+        $data = [
+            "password" => $_POST["password"] ?? "",
+            "password_confirmation" => $_POST["password_confirmation"] ?? "",
+        ];
+        $errors = ValidationService::validate($data, [
+            "password" => "required|min:8",
+            "password_confirmation" => "required|same:password",
+        ]);
+
+        if ($errors) {
+            FlashService::withInput([], $errors);
+            if (is_string($token)) {
+                $_SESSION["_password_reset_token"] = $token;
+            }
+            redirect_to("/reinitialiser-mot-de-passe");
+        }
+
+        if (!is_string($token) || !PasswordResetService::reinitialiser($token, $data["password"])) {
+            FlashService::add("error", "Ce lien est invalide ou a expiré. Demandez-en un nouveau.");
+            redirect_to("/mot-de-passe-oublie");
+        }
+
+        FlashService::add("success", "Votre mot de passe a été modifié. Vous pouvez vous connecter.");
+        redirect_to("/login");
     }
 
     public function showRegister(): void

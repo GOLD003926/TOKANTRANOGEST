@@ -195,6 +195,12 @@ php -S localhost:8000 -t public
 
 La base se trouve dans `database/database.sqlite` et est régénérable; elle n'est pas versionnée.
 
+### Réinitialisation du mot de passe
+
+La demande est accessible depuis le lien « Mot de passe oublié ? » sur la page de connexion. En développement, l'envoi d'e-mail est simulé : le lien complet de réinitialisation est ajouté à `storage/mail/outbox.log`, hors du répertoire public et ignoré par Git. Ouvrir ce lien dans le navigateur pendant que le serveur local tourne. L'adresse locale par défaut est `http://localhost:8000`; si le serveur écoute ailleurs, définir `APP_URL` avant de le lancer. Le jeton expire après une heure, est stocké haché et ne peut servir qu'une fois; au plus trois liens sont émis par compte sur une heure. Le jeton est placé dans le fragment du lien afin qu'il ne soit pas envoyé au serveur dans l'URL. Cette boîte locale est réservée aux tests et ne doit pas servir en production.
+
+Pour une base existante, appliquer l'ajout de table sans perdre ses données avec `php database/migrate-password-reset.php`. Une nouvelle base créée avec `php database/migrate.php --fresh` inclut déjà cette table; attention, `--fresh` efface toutes les données locales.
+
 ---
 
 ## Documentation complémentaire

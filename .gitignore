@@ -5,6 +5,8 @@ historique-cmd/*
 
 storage/imports/*
 storage/exports/*
+storage/mail/*
 !storage/imports/.gitkeep
 !storage/exports/.gitkeep
+!storage/mail/.gitkeep
 AGENTS.md

@@ -6,15 +6,15 @@
 
 ## Identité du binôme
 
-| Champ | Valeur |
-|---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Champ                                       | Valeur                                            |
+| ------------------------------------------- | ------------------------------------------------- |
+| Membre 1 (user git)                         | GOLD003926                                        |
+| ETU 1 (numéro étudiant du membre 1)         | 3926                                              |
+| Membre 2 (user git)                         | timain546                                         |
+| ETU 2 (numéro étudiant du membre 2)         | 3890                                              |
+| Contexte choisi (gargote, papeterie, autre) | autre                                             |
+| Nom du projet                               | TOKANTRANOGEST                                    |
+| Adresse du dépôt Git                        | […](https://github.com/GOLD003926/TOKANTRANOGEST) |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -34,51 +34,53 @@
 
 ## Vue d'ensemble
 
-| # | Étape | Statut | Date de fin |
-|---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
-| 5 | Tests de sécurité de la partie 1 | À faire | … |
-| 6 | Jalon de la partie 1 | À faire | … |
+| #   | Étape                                              | Statut  | Date de fin |
+| --- | -------------------------------------------------- | ------- | ----------- |
+| 1   | Mot de passe oublié                                | Terminé | 11 Dec 2026 |
+| 2   | Vérification de l'adresse e-mail                   | À faire | …           |
+| 3   | Journal des actions sensibles                      | À faire | …           |
+| 4   | Historique des changements de statut des commandes | À faire | …           |
+| 5   | Tests de sécurité de la partie 1                   | À faire | …           |
+| 6   | Jalon de la partie 1                               | À faire | …           |
 
 ---
 
 ## Étape 1 : Mot de passe oublié
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Fonction                                                | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------- | ---- | ---- | -------------------------------------- |
+| Page de demande de réinitialisation                     | [x]  | 11 Dec 2026 | ETU 1 |
+| Jeton aléatoire stocké avec une date d'expiration       | [x]  | 11 Dec 2026 | ETU 1 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé)  | [x]  | 11 Dec 2026 | ETU 1 |
+| Page de saisie du nouveau mot de passe                  | [x]  | 11 Dec 2026 | ETU 1 |
+| Jeton à usage unique, invalidé après emploi             | [x]  | 11 Dec 2026 | ETU 1 |
+| Message identique que le compte existe ou non           | [x]  | 11 Dec 2026 | ETU 1 |
+| Limite du nombre de demandes par adresse ou par période | [x]  | 11 Dec 2026 | ETU 1 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 1 heure, pour limiter la fenêtre d'utilisation en cas de fuite.
+- Jeton stocké en clair ou haché, avec la raison : empreinte SHA-256 stockée en base; le jeton brut ne sert qu'au lien de réinitialisation.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : envoi simulé dans `storage/mail/outbox.log`, hors du répertoire public et ignoré par Git. Le lien utilise un fragment pour éviter que le jeton apparaisse dans l'URL envoyée au serveur.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Le jeton expire après une heure pour réduire le temps d'exploitation en cas de fuite.
+Il est stocké haché en base, et toute nouvelle demande invalide le lien précédent.
+Après changement du mot de passe, il est consommé et ne peut pas être réutilisé.
 
 ---
 
 ## Étape 2 : Vérification de l'adresse e-mail
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Fonction                                                            | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------------------- | ---- | ---- | -------------------------------------- |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ]  | …    | …                                      |
+| Lien de vérification envoyé à l'inscription                         | [ ]  | …    | …                                      |
+| Renvoi possible du lien                                             | [ ]  | …    | …                                      |
+| Accès limité tant que l'adresse n'est pas vérifiée                  | [ ]  | …    | …                                      |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ]  | …    | …                                      |
+| Ancienne adresse conservée jusqu'à la confirmation                  | [ ]  | …    | …                                      |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
@@ -88,61 +90,61 @@
 
 ## Étape 3 : Journal des actions sensibles
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Fonction                                                              | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| --------------------------------------------------------------------- | ---- | ---- | -------------------------------------- |
+| Table `AuditLog` ajoutée au schéma                                    | [ ]  | …    | …                                      |
+| Connexions échouées enregistrées                                      | [ ]  | …    | …                                      |
+| Suppressions (logiques et définitives) enregistrées                   | [ ]  | …    | …                                      |
+| Changements de rôle enregistrés                                       | [ ]  | …    | …                                      |
+| Écran `/admin/journal` réservé à l'administrateur                     | [ ]  | …    | …                                      |
+| Liste paginée avec filtre par action, utilisateur et date             | [ ]  | …    | …                                      |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ]  | …    | …                                      |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
-|---|---|
-| … | … |
+| ------ | ------------------------ |
+| …      | …                        |
 
 ---
 
 ## Étape 4 : Historique des changements de statut des commandes
 
-| Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
-|---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Fonction                                                                        | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
+| ------------------------------------------------------------------------------- | ---- | ---- | -------------------------------------- |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ]  | …    | …                                      |
+| Enregistrement automatique à chaque changement de statut                        | [ ]  | …    | …                                      |
+| Affichage chronologique dans le détail d'une commande                           | [ ]  | …    | …                                      |
+| Transitions de statut autorisées définies et contrôlées côté serveur            | [ ]  | …    | …                                      |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
-|---|---|---|
-| … | … | … |
+| ---------------- | ------------------------- | ------------- |
+| …                | …                         | …             |
 
 ---
 
 ## Étape 5 : Tests de sécurité de la partie 1
 
-| Test | Résultat attendu | Résultat constaté |
-|---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Test                                                  | Résultat attendu                         | Résultat constaté |
+| ----------------------------------------------------- | ---------------------------------------- | ----------------- |
+| Jeton de réinitialisation expiré                      | Refusé avec un message clair             | OK — test HTTP local |
+| Jeton de réinitialisation déjà utilisé                | Refusé                                   | OK — test HTTP local |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | OK — test HTTP local |
+| Plusieurs demandes rapprochées                        | Limite appliquée                         | OK — 3 liens/heure, test HTTP local |
+| Accès au journal avec un compte non administrateur    | Refus (403)                              | …                 |
+| Changement de statut non autorisé par un utilisateur  | Refus                                    | …                 |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** ETU 1 a vérifié le flux HTTP complet demande → nouveau mot de passe → connexion; le transfert du jeton depuis le fragment a aussi été vérifié dans Chromium.
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour (la nouvelle table est dans le schéma; aucun seed de jeton n'est nécessaire)
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
 **Adresse du dernier commit : …**
@@ -154,12 +156,12 @@
 Une ligne par usage significatif (génération de code, correction d'erreur, explication, idée de conception).
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
-|---|---|---|---|---|
-| … | … | … | … | … |
+| ----- | ------------- | ----------------------- | ---------------------- | ----------------------------------- |
+| Étape 1 | Assistant IA de code | Aide ciblée à la conception et à l’ajout d’un parcours sécurisé de réinitialisation du mot de passe, en respectant l’architecture existante | Vérifications PHP, migration additive, tests HTTP (expiration, usage unique, adresse inconnue, quota), test Chromium du fragment | Aide intégrée et vérifiée localement sous la responsabilité d’ETU 1; résultats consignés dans ce suivi |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Lors d'un premier échange, l'IA a présenté `demo1234` comme propre uniquement aux comptes de `database/demo.php`. La vérification du hash avec `password_verify()` et la comparaison de la base courante avec `database/data.sql` ont montré qu'il fallait distinguer le script de démo de l'import de données.
 
 ---
 
@@ -168,17 +170,17 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
-|---|---|---|---|---|
-| … | … | … | … | … |
+| ---- | ----- | ------- | ------------- | -------- |
+| 11 Dec 2026 | Non mesurée | Implémentation et tests locaux du mot de passe oublié par ETU 1; mise à jour du suivi et du README. | Étapes 2 à 6. | Aucun blocage technique. |
 
 ---
 
 ## Répartition du travail pour la partie 1
 
-| Membre | Principales contributions |
-|---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre           | Principales contributions |
+| ---------------- | ------------------------- |
+| Membre 1 (ETU 1) | …                         |
+| Membre 2 (ETU 2) | …                         |
 
 ---
 

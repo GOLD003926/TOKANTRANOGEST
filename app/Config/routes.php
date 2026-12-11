@@ -30,6 +30,10 @@ Flight::group(
     function () {
         Flight::route("GET /login", [AuthController::class, "showLogin"]);
         Flight::route("POST /login", [AuthController::class, "login"]);
+        Flight::route("GET /mot-de-passe-oublie", [AuthController::class, "showForgotPassword"]);
+        Flight::route("POST /mot-de-passe-oublie", [AuthController::class, "requestPasswordReset"]);
+        Flight::route("GET /reinitialiser-mot-de-passe", [AuthController::class, "showResetPassword"]);
+        Flight::route("POST /reinitialiser-mot-de-passe", [AuthController::class, "resetPassword"]);
         Flight::route("GET /register", [AuthController::class, "showRegister"]);
         Flight::route("POST /register", [AuthController::class, "register"]);
     },

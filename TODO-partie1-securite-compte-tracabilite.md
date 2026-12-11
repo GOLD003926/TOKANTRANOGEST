@@ -1,22 +1,24 @@
 # TODO — Fonctionnalités manquantes
 
-Comparaison du suivi `Avancement_binome_niveau3_partie1.md` avec le projet Tokantranogest. Les cases ci-dessous concernent les fonctions absentes ou à valider; elles ne signifient pas que les tâches ont déjà été réalisées.
+Comparaison du suivi `Avancement_binome_niveau3_partie1.md` avec le projet Tokantranogest. Les cases `[ ]` restent à faire; les cases `[x]` correspondent aux tâches réalisées et testées localement.
 
 ## Correspondances métier déjà adoptées
 
 Le suivi `Flightphp-Avancement-20261208.md` documente les équivalences retenues pour Tokantranogest : une **transaction** joue le rôle du produit; une **demande d’argent acceptée**, qui génère une transaction liée, joue le rôle de la commande et de sa ligne. Ces fonctions existent déjà; elles ne sont donc pas listées comme tâches manquantes.
 
-## 1. Mot de passe oublié — absent
+## 1. Mot de passe oublié — implémenté, tests locaux passés
 
-- [ ] Ajouter une page et une route de demande de réinitialisation.
-- [ ] Répondre par le même message que l’adresse existe ou non, afin de ne pas révéler les comptes enregistrés.
-- [ ] Générer un jeton aléatoire, ne stocker qu’une empreinte du jeton et enregistrer son expiration.
-- [ ] Envoyer un lien de réinitialisation par une méthode réelle ou simulée, à choisir et documenter.
-- [ ] Ajouter la page de saisie du nouveau mot de passe et vérifier le jeton côté serveur.
-- [ ] Rendre le jeton expiré ou déjà utilisé inutilisable; invalider le jeton dans la même opération que la mise à jour du mot de passe.
-- [ ] Limiter le nombre de demandes par adresse ou par période.
-- [ ] Documenter la durée de validité, le stockage haché du jeton et le mécanisme d’envoi retenus.
-- [ ] Tester les jetons expirés et réutilisés, les adresses inconnues et les demandes répétées.
+- [x] Ajouter une page et une route de demande de réinitialisation.
+- [x] Répondre par le même message que l’adresse existe ou non, afin de ne pas révéler les comptes enregistrés.
+- [x] Générer un jeton aléatoire, ne stocker qu’une empreinte du jeton et enregistrer son expiration.
+- [x] Envoyer un lien de réinitialisation par une méthode simulée documentée.
+- [x] Ajouter la page de saisie du nouveau mot de passe et vérifier le jeton côté serveur.
+- [x] Rendre le jeton expiré ou déjà utilisé inutilisable; invalider le jeton dans la même opération que la mise à jour du mot de passe.
+- [x] Limiter le nombre de demandes à trois par compte sur une heure.
+- [x] Documenter la durée de validité, le stockage haché du jeton et le mécanisme d’envoi retenus.
+- [x] Tester les jetons expirés et réutilisés, les adresses inconnues et les demandes répétées.
+
+La boîte simulée est `storage/mail/outbox.log` (hors du répertoire public et ignorée par Git). Le lien place le jeton dans le fragment pour qu’il n’apparaisse pas dans les journaux d’accès HTTP. Le test local vérifie le flux complet et le navigateur Chromium confirme le transfert du jeton du fragment vers le champ caché.
 
 ## 2. Vérification de l’adresse e-mail — absente
 
@@ -49,10 +51,10 @@ Les demandes d’argent sont l’équivalent retenu des commandes. Leur statut c
 
 ## 5. Tests de sécurité à réaliser pour ces fonctions
 
-- [ ] Un jeton de réinitialisation expiré est refusé avec un message clair.
-- [ ] Un jeton déjà utilisé est refusé.
-- [ ] Une demande avec une adresse inconnue affiche le même message qu’une adresse connue.
-- [ ] Des demandes rapprochées déclenchent la limite prévue.
+- [x] Un jeton de réinitialisation expiré est refusé avec un message clair (test local).
+- [x] Un jeton déjà utilisé est refusé (test local).
+- [x] Une demande avec une adresse inconnue affiche le même message qu’une adresse connue (test local).
+- [x] Des demandes rapprochées déclenchent la limite prévue (test local).
 - [ ] Un compte non administrateur ne peut pas consulter le journal (403).
 - [ ] Un changement de statut non autorisé est refusé côté serveur.
 - [ ] Ajouter les résultats constatés et les autres tests effectués au suivi d’avancement après exécution.
@@ -60,9 +62,9 @@ Les demandes d’argent sont l’équivalent retenu des commandes. Leur statut c
 ## 6. Jalon de la partie 1 — en attente
 
 - [ ] Réaliser et tester les fonctions retenues avant de les présenter en démonstration.
-- [ ] Mettre à jour `README.md` avec l’installation, les comptes de démonstration et la méthode d’envoi des e-mails retenue.
-- [ ] Mettre à jour `database/schema.sql` et `database/seed.sql` si de nouvelles tables ou données sont nécessaires.
-- [ ] Vérifier et enregistrer les résultats des tests de sécurité.
+- [x] Mettre à jour `README.md` avec la méthode d’envoi simulé et la migration d’une base existante.
+- [x] Mettre à jour `database/schema.sql`; aucune donnée de démonstration supplémentaire n’est requise dans `seed.sql`.
+- [x] Vérifier et enregistrer les résultats locaux des tests de sécurité de la réinitialisation.
 - [ ] Préparer un commit lisible contenant les changements livrés et les documents de suivi.
 
 ## Éléments déjà présents (non listés comme tâches manquantes)

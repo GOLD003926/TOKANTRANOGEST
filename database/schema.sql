@@ -21,6 +21,16 @@ CREATE TABLE users (
     updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Jetons de réinitialisation : empreinte uniquement, à usage unique et à durée limitée
+CREATE TABLE password_reset_tokens (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash  TEXT NOT NULL UNIQUE,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at  DATETIME NOT NULL,
+    used_at     DATETIME
+);
+
 CREATE TABLE foyers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     nom         TEXT NOT NULL,
@@ -188,6 +198,7 @@ GROUP BY m.id;
 -- ============================================================
 
 CREATE INDEX idx_users_role          ON users(role_id);
+CREATE INDEX idx_password_reset_user_created ON password_reset_tokens(user_id, created_at);
 CREATE INDEX idx_membres_foyer       ON membres(foyer_id);
 CREATE INDEX idx_menu_parent         ON menu(parent_id, ordre);
 CREATE INDEX idx_trans_foyer_date    ON transactions(foyer_id, date_transaction);

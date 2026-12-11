@@ -22,4 +22,6 @@
     <button type="submit" class="btn">Se connecter</button>
 </form>
 
+<p class="auth-alt"><a href="/mot-de-passe-oublie">Mot de passe oublié ?</a></p>
+
 <p class="auth-alt">Pas encore de foyer ? <a href="/register">Créer un compte</a></p>
